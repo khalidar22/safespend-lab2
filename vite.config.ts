@@ -9,7 +9,7 @@ export default defineConfig(() => {
     // asset URLs need that prefix in production. Local dev (npm run dev)
     // and AI Studio's own runtime are untouched — this only affects
     // `vite build` when GITHUB_PAGES=true (set by the deploy workflow).
-    base: process.env.GITHUB_PAGES === 'true' ? '/safespend-lab/' : '/',
+    base: process.env.GITHUB_PAGES === 'true' ? '/safespend-lab2/' : '/',
     plugins: [react(), tailwindcss()],
     resolve: {
       alias: {

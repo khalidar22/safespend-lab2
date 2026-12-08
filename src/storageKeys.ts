@@ -6,11 +6,11 @@
 // If a new localStorage key is ever needed, add it HERE; a literal
 // 'safespend-...' string anywhere else in src/ is a bug in the lab build.
 
-export const KEY_APP_STATE = 'safespend-lab-v1';
-export const KEY_CONFLICT_BACKUP = 'safespend-lab-conflict-backup-v1';
-export const KEY_SYNC_META = 'safespend-lab-sync-meta-v2';
-export const KEY_RECORDS_SNAPSHOT = 'safespend-lab-records-snapshot-v1';
-export const KEY_RECORDS_CURSOR = 'safespend-lab-records-cursor-v2';
-export const KEY_DEMO_NOTICE_SEEN = 'safespend-lab-demo-notice-seen';
-export const KEY_TOUR_SEEN = 'safespend-lab-tour-seen';
-export const KEY_SUPABASE_AUTH = 'safespend-lab-supabase-auth';
+export const KEY_APP_STATE = 'safespend-lab2-v1';
+export const KEY_CONFLICT_BACKUP = 'safespend-lab2-conflict-backup-v1';
+export const KEY_SYNC_META = 'safespend-lab2-sync-meta-v2';
+export const KEY_RECORDS_SNAPSHOT = 'safespend-lab2-records-snapshot-v1';
+export const KEY_RECORDS_CURSOR = 'safespend-lab2-records-cursor-v2';
+export const KEY_DEMO_NOTICE_SEEN = 'safespend-lab2-demo-notice-seen';
+export const KEY_TOUR_SEEN = 'safespend-lab2-tour-seen';
+export const KEY_SUPABASE_AUTH = 'safespend-lab2-supabase-auth';

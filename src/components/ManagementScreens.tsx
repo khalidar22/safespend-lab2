@@ -52,7 +52,7 @@ import { KEY_APP_STATE } from '../storageKeys';
 import { loadAppState, saveConflictBackup, loadConflictBackup, clearConflictBackup } from '../storage';
 import type { ConflictBackup } from '../storage';
 import {
-  syncCycle, clearSyncState, countActivity,
+  syncCycle, clearSyncState, countActivity, SYNC_ENABLED,
 } from '../syncRecords';
 
 interface ManagementScreensProps {
@@ -337,7 +337,7 @@ export const ManagementScreens: React.FC<ManagementScreensProps> = ({
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `safespend-lab-replaced-copy-${savedBackup.source}-${todayLocalISO()}.json`;
+      a.download = `safespend-lab2-replaced-copy-${savedBackup.source}-${todayLocalISO()}.json`;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
@@ -1059,7 +1059,7 @@ export const ManagementScreens: React.FC<ManagementScreensProps> = ({
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `safespend-lab-backup-${todayLocalISO()}.json`;
+      a.download = `safespend-lab2-backup-${todayLocalISO()}.json`;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
@@ -3543,6 +3543,8 @@ export const ManagementScreens: React.FC<ManagementScreensProps> = ({
             </div>
           </div>
 
+          {/* LAB2: sync card hidden while SYNC_ENABLED is false. */}
+          {SYNC_ENABLED && (<>
           {/* Section 2: Optional Cloud Sync (Phase 3 — opt-in, see
               claude/safespend_sync_implementation_plan.md in the "الخبراء"
               project). Nothing here touches app data; it only manages a
@@ -3755,6 +3757,7 @@ export const ManagementScreens: React.FC<ManagementScreensProps> = ({
               </>
             )}
           </div>
+          </>)}
 
           {/* Section 3: SafeSpend Support */}
           <div className="bg-[#051613] rounded-2xl border border-emerald-950 p-4 flex flex-col gap-2.5 text-xs">

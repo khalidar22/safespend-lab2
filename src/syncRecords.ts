@@ -420,7 +420,12 @@ const PULL_PAGE_SIZE = 500;
  * (not just one page) so an account with a long history never gets stuck
  * with a cursor that silently stops advancing.
  */
+// LAB2: cloud sync is switched off in this copy (see fix plan P2-01 / P4).
+// Flip to true only after every P4 sync item is fixed and tested.
+export const SYNC_ENABLED = false;
+
 export async function syncCycle(getState: () => any): Promise<SyncResult> {
+  if (!SYNC_ENABLED) return { ok: false, pushed: 0, pulled: 0, error: 'disabled' };
   if (syncInFlight) return { ok: false, pushed: 0, pulled: 0, error: 'busy' };
   syncInFlight = true;
 

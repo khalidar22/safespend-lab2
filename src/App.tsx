@@ -884,11 +884,11 @@ export default function App() {
       <div
         role="status"
         dir="rtl"
-        className="shrink-0 w-full bg-orange-500 text-black text-center text-[11px] font-extrabold leading-tight px-2 py-1.5 select-none z-50"
+        className="shrink-0 w-full bg-fuchsia-500 text-black text-center text-[11px] font-extrabold leading-tight px-2 py-1.5 select-none z-50"
       >
-        نسخة تجارب — ليست التطبيق الرئيسي
+        Lab2 — نسخة الإصلاحات، ليست التطبيق الرئيسي
         <span className="mx-1.5 opacity-60">·</span>
-        <span dir="ltr">Lab version — not the main app</span>
+        <span dir="ltr">Lab2 — fixes copy, not the main app</span>
       </div>
 
       {/* Primary Simulator Presentation Stage */}
