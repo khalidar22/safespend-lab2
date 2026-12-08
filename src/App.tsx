@@ -438,10 +438,10 @@ export default function App() {
       // في الشهور القصيرة: من اختار 31 يُحتسب له آخر يوم فعلي في الشهر
       const effectiveDay = Math.min(salaryDay, daysInMonth);
 
+      // P1-01: payday is day 1 of the NEW cycle (getCycleBounds starts the cycle on it),
+      // so it counts the full cycle until next payday, never 0.
       if (currentDay < effectiveDay) {
         setDaysToSalary(effectiveDay - currentDay);
-      } else if (currentDay === effectiveDay) {
-        setDaysToSalary(0);
       } else {
         // اليوم التالي في الشهر القادم، مقيَّداً بعدد أيامه
         const daysInNextMonth = new Date(currentYear, currentMonth + 2, 0).getDate();
@@ -558,10 +558,10 @@ export default function App() {
     const daysInMonthNow = new Date(cYear, cMonth + 1, 0).getDate();
     const effectiveSalaryDay = Math.min(salaryDay, daysInMonthNow);
     let freshDaysToSalary: number;
+    // P1-01: on payday the new cycle has just started, so divide by the full cycle
+    // (days until next payday) instead of 0 → divisor 1 → the whole salary in one day.
     if (cDay < effectiveSalaryDay) {
       freshDaysToSalary = effectiveSalaryDay - cDay;
-    } else if (cDay === effectiveSalaryDay) {
-      freshDaysToSalary = 0;
     } else {
       const nextMonth = cMonth === 11 ? 0 : cMonth + 1;
       const nextYear = cMonth === 11 ? cYear + 1 : cYear;
