@@ -62,7 +62,8 @@ import {
   INITIAL_FAMILY_MEMBERS
 } from './mockData';
 import { formatMoney, computeLiveSpent, getCycleBounds, sumAmounts, todayLocalISO , rollInstallmentToCycle, rollCommitmentToCycle, getCycleKey, sumCarriedCommitments, sumReservedInstallments, sumOtherIncomeForCycle, parseLocalDateOnly } from './utils';
-import { loadAppState, saveAppState, saveConflictBackup, blockSavesForReset } from './storage';
+import { loadAppState, saveAppState, saveConflictBackup, blockSavesForReset, getUnsavedState, SAVE_FAILED_EVENT, SAVE_OK_EVENT } from './storage';
+import { buildBackupFile, markBackupDone } from './backup';
 import { KEY_APP_STATE, KEY_DEMO_NOTICE_SEEN, KEY_TOUR_SEEN, ALL_LAB_KEYS } from './storageKeys';
 import { supabase } from './supabaseClient';
 import { syncCycle } from './syncRecords';
@@ -341,6 +342,35 @@ export default function App() {
   // used for the "remaining salary" card instead of an approximated multiplication.
   const [leftPoolTotal, setLeftPoolTotal] = useState<number>(0);
   const [otherIncomeForBreakdown, setOtherIncomeForBreakdown] = useState<{ counted: number; upcoming: number }>({ counted: 0, upcoming: 0 });
+
+  // P2-02: storage-full banner (see storage.ts)
+  const [saveFailed, setSaveFailed] = useState<boolean>(false);
+  useEffect(() => {
+    const onFail = () => setSaveFailed(true);
+    const onOk = () => setSaveFailed(false);
+    window.addEventListener(SAVE_FAILED_EVENT, onFail);
+    window.addEventListener(SAVE_OK_EVENT, onOk);
+    return () => { window.removeEventListener(SAVE_FAILED_EVENT, onFail); window.removeEventListener(SAVE_OK_EVENT, onOk); };
+  }, []);
+  // Exports the LIVE state (what is on screen), because the stored copy is the older one.
+  const exportUnsavedState = () => {
+    const st = getUnsavedState();
+    if (!st) return;
+    try {
+      const blob = new Blob([buildBackupFile(JSON.stringify(st))], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `safespend-lab2-backup-${todayLocalISO()}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      markBackupDone();
+    } catch (err) {
+      console.error('Error exporting unsaved state', err);
+    }
+  };
 
   // Auto-save State to localStorage on change
   useEffect(() => {
@@ -942,6 +972,19 @@ export default function App() {
         <span className="mx-1.5 opacity-60">·</span>
         <span data-testid="lab2-build">إصدار <span dir="ltr" className="font-mono">{__LAB2_BUILD__}</span></span>
       </div>
+
+      {saveFailed && (
+        <div role="alert" dir={lang === 'ar' ? 'rtl' : 'ltr'} data-testid="save-failed-banner" className="shrink-0 w-full bg-rose-600 text-white text-[12px] font-bold leading-snug px-3 py-2 flex items-center gap-2 z-50">
+          <span className="flex-1">
+            {lang === 'ar'
+              ? 'تعذّر حفظ بياناتك على هذا الجهاز لأن التخزين ممتلئ. صدّر نسخة الآن قبل إغلاق التطبيق، وإلا ضاعت آخر تغييراتك.'
+              : 'Your data could not be saved because device storage is full. Export a copy now before closing the app, or your latest changes will be lost.'}
+          </span>
+          <button type="button" data-testid="save-failed-export" onClick={exportUnsavedState} className="shrink-0 px-3 py-1.5 bg-white text-rose-700 rounded-lg text-[12px] font-extrabold">
+            {lang === 'ar' ? 'تصدير الآن' : 'Export now'}
+          </button>
+        </div>
+      )}
 
       {/* Primary Simulator Presentation Stage */}
       <main className="flex-1 min-h-0 w-full max-w-[480px] mx-auto flex flex-col relative overflow-hidden">

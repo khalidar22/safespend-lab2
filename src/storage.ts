@@ -27,7 +27,7 @@
 // there is exactly one place this is wired to cloud sync.
 
 import { scheduleSync } from './syncRecords';
-import { KEY_APP_STATE, KEY_CONFLICT_BACKUP } from './storageKeys';
+import { KEY_APP_STATE, KEY_CONFLICT_BACKUP, KEY_UNDO_IMPORT } from './storageKeys';
 
 const STORAGE_KEY = KEY_APP_STATE;
 
@@ -57,12 +57,45 @@ export function loadAppState(): any | null {
 let savesBlocked = false;
 export function blockSavesForReset(): void { savesBlocked = true; }
 
+// P2-02: a failed save (storage full) used to be silent — the user kept working and lost the
+// changes on the next reload. Now the first failure raises SAVE_FAILED_EVENT (the app shows a
+// banner with an export button) and the first success afterwards raises SAVE_OK_EVENT. Before
+// giving up we drop the temporary undo-import copy (a full second copy of the data) and retry once.
+export const SAVE_FAILED_EVENT = 'safespend-save-failed';
+export const SAVE_OK_EVENT = 'safespend-save-ok';
+let saveFailing = false;
+let lastUnsavedState: Record<string, unknown> | null = null;
+/** The newest state that could NOT be written (null when the last save worked). */
+export function getUnsavedState(): Record<string, unknown> | null { return lastUnsavedState; }
+
 export function saveAppState(state: Record<string, unknown>): void {
   if (savesBlocked) return;
+  let saved = false;
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    saved = true;
   } catch (e) {
     console.error("Error auto-saving state", e);
+    try {
+      localStorage.removeItem(KEY_UNDO_IMPORT);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      saved = true;
+    } catch (e2) {
+      console.error("Error auto-saving state (retry)", e2);
+    }
+  }
+  if (saved) {
+    lastUnsavedState = null;
+    if (saveFailing) {
+      saveFailing = false;
+      try { window.dispatchEvent(new Event(SAVE_OK_EVENT)); } catch { /* ignore */ }
+    }
+  } else {
+    lastUnsavedState = state;
+    if (!saveFailing) {
+      saveFailing = true;
+      try { window.dispatchEvent(new Event(SAVE_FAILED_EVENT)); } catch { /* ignore */ }
+    }
   }
 
   // Phase 4/7: background cloud push (no-op unless sync is enabled — see
