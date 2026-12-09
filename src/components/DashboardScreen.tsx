@@ -183,7 +183,9 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
   // Use the REAL live remaining balance instead of an approximated
   // (dailyAmount × daysLeft) multiplication — accurate even when today's
   // safe-spend ceiling is frozen for the day (rollover budgeting model).
-  const remainingSalary = Math.max(0, leftPoolTotal);
+  // P1-09: a negative balance is a DEFICIT — show it (red) instead of hiding it as 0.
+  const isDeficit = leftPoolTotal < 0;
+  const remainingSalary = Math.abs(leftPoolTotal);
 
   return (
     <div className="flex flex-col h-full bg-[#030d0a] text-slate-100 overflow-y-auto pb-24" dir={isAr ? 'rtl' : 'ltr'}>
@@ -487,7 +489,7 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
               className="mt-4 w-full bg-[#04120f] border border-emerald-600/50 rounded-2xl p-3.5 flex justify-between items-center gap-2 text-start"
             >
               <span className="text-[11px] text-slate-400 font-bold leading-tight shrink-0">
-                {isAr ? "المتبقي من الراتب" : "Remaining salary"}
+                {isDeficit ? (isAr ? "عجز" : "Deficit") : (isAr ? "المتبقي من الراتب" : "Remaining salary")}
               </span>
               {/* M34 fix: only the main "safe spend" ring number had dynamic
                   font sizing + a truncation safety net. Every other money
@@ -499,19 +501,22 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
                   to each one, matching the ring's existing safety pattern. */}
               <div className="text-left min-w-0" dir={isAr ? 'rtl' : 'ltr'}>
                 <div
-                  className="text-lg font-bold text-emerald-400 font-mono leading-tight truncate"
+                  data-testid="dash-remaining-amount"
+                  className={`text-lg font-bold font-mono leading-tight truncate ${isDeficit ? 'text-red-400' : 'text-emerald-400'}`}
                   title={showBalances ? formatMoney(remainingSalary, lang, currency) : undefined}
                 >
                   {showBalances ? formatMoney(remainingSalary, lang, currency) : '••••'}
                 </div>
-                <div className="text-[9px] text-emerald-400/70 font-medium mt-0.5">
+                <div className={`text-[9px] font-medium mt-0.5 ${isDeficit ? 'text-red-400/80' : 'text-emerald-400/70'}`}>
                   {/* M35 fix: daysToSalary can legitimately be 0 (today IS the
                       salary day), and "على 0 يوم" / "over 0 days" reads as
                       broken/unnatural in both languages -- it implies the
                       remaining balance is spread over a zero-length period,
                       which doesn't make sense. Special-case 0 to say the
                       balance is only meant to last for today. */}
-                  {daysToSalary === 0
+                  {isDeficit
+                    ? (isAr ? "صرفتَ أكثر من راتبك" : "You spent more than your salary")
+                    : daysToSalary === 0
                     ? (isAr ? "لليوم فقط" : "for today only")
                     : (isAr ? `على ${daysToSalary} يوم` : `over ${daysToSalary} days`)}
                 </div>
