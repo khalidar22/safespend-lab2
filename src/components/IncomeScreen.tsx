@@ -56,7 +56,7 @@ export const IncomeScreen: React.FC<Props> = ({
           salaryDay={salaryDay}
           setSalaryDay={setSalaryDay}
           emptyMeansZero={false}
-          paydayReadOnly
+          confirmPaydayChange
           amountNote={
             <p className="text-[10px] text-slate-500 leading-relaxed -mt-2" data-testid="salary-edit-note">
               {isAr ? 'التغيير في الراتب يسري على حساب هذا الشهر فوراً.' : "A salary change applies to this month's calculation immediately."}

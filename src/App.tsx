@@ -480,6 +480,29 @@ export default function App() {
       // but the link must be cleared so the commitment can create a fresh transaction this cycle.
       // Item 2d (lab): an unpaid commitment is carried over (and stays reserved)
       // instead of silently resetting. After a salary-day edit: plain reset only.
+      if (salaryDayEdited) {
+        // P1-13: the payday was EDITED (not a new cycle by time passing). Nothing is
+        // carried and nothing is blindly reset: a commitment/installment stays paid
+        // when its payment falls inside the new cycle (or has no linked payment),
+        // and becomes unpaid only when that payment now belongs to another cycle.
+        const { cycleStart: newStart, cycleEnd: newEnd } = getCycleBounds(salaryDay);
+        const paidStillInCycle = (paid: boolean, txId?: string) => {
+          if (!paid) return false;
+          if (!txId) return true;
+          const tx = transactions.find(t => t.id === txId);
+          if (!tx) return true;
+          const d = new Date(tx.date);
+          return d >= newStart && d < newEnd;
+        };
+        setCommitments(prev => prev.map(c => {
+          const paid = paidStillInCycle(c.paid, c.linkedTxId);
+          return { ...c, paid, linkedTxId: paid ? c.linkedTxId : undefined, cycleKey: currentCycleKey };
+        }));
+        setInstallments(prev => prev.map(inst => {
+          const paid = paidStillInCycle(!!inst.paidThisCycle, inst.linkedTxId);
+          return { ...inst, paidThisCycle: paid, linkedTxId: paid ? inst.linkedTxId : undefined, cycleKey: currentCycleKey };
+        }));
+      } else {
       setCommitments(prev => prev.map(c => rollCommitmentToCycle(c, lastResetCycleKey, currentCycleKey, salaryDay, !salaryDayEdited)));
       // Same reset for installments — but ONLY for plans that still have remaining payments.
       // A fully paid-off installment (remainingPayments === 0) must stay completed forever,
@@ -491,6 +514,7 @@ export default function App() {
       // payment day keep the old reset.
       const prevKey = lastResetCycleKey;
       setInstallments(prev => prev.map(inst => rollInstallmentToCycle(inst, prevKey, currentCycleKey, salaryDay, !salaryDayEdited)));
+      }
     }
 
     if (lastResetCycleKey !== currentCycleKey) {
