@@ -627,7 +627,7 @@ export function getCommitmentsAdvice(commitments: Commitment[]): CommitmentsAdvi
   return {
     titleAr: 'سدّد التزاماتك أولاً',
     titleEn: 'Pay Commitments First',
-    bodyAr: `لديك ${countAr} بقيمة ${formatMoney(unpaidTotal, 'ar')}. هذه أولوية قبل أي صرف كمالي.`,
+    bodyAr: `لديك ${countAr} بقيمة ${formatMoney(unpaidTotal, 'ar')}. هذه أولوية قبل أي صرف إضافي.`,
     bodyEn: `You have ${n} unpaid ${n === 1 ? 'commitment' : 'commitments'} totaling ${formatMoney(unpaidTotal, 'en')}. Settle ${n === 1 ? 'it' : 'these'} before discretionary spending.`,
     tone: 'warning'
   };
