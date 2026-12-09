@@ -304,6 +304,12 @@ export default function App() {
   // the settled salary value, not whatever was mid-typing at the old freeze's moment.
   // Once a freeze is recorded under the current version, it's respected as designed
   // (no retroactive changes from same-day edits) exactly like before.
+  // P1-03: the plan today's ceiling was frozen from (reserved commitments/installments
+  // and the number of days to payday). If any of these change the same day, the
+  // ceiling is recomputed at once; only spending never moves it (rollover model).
+  const [frozenPlanKey, setFrozenPlanKey] = useState<string>(
+    () => (hasStoredDailyAmount && typeof savedState?.frozenPlanKey === 'string' ? savedState.frozenPlanKey : '')
+  );
   const FREEZE_METHOD_VERSION = 2;
   const [freezeMethodVersion, setFreezeMethodVersion] = useState<number>(
     () => (typeof savedState?.freezeMethodVersion === 'number' ? savedState.freezeMethodVersion : 0)
@@ -356,6 +362,7 @@ export default function App() {
       lastDailyCalcDate,
       todaysSafeAmount,
       frozenWithSalary,
+      frozenPlanKey,
       freezeMethodVersion,
     };
     // C11 fix: this is the most-frequently-run save path (fires after every
@@ -392,6 +399,7 @@ export default function App() {
     lastDailyCalcDate,
     todaysSafeAmount,
     frozenWithSalary,
+    frozenPlanKey,
     freezeMethodVersion,
   ]);
 
@@ -595,8 +603,12 @@ export default function App() {
     // `frozenWithSalary` holds the basis = salary + other income counted so far (equal to the
     // plain salary when there is no other income, so older saved data behaves as before).
     const freezeBasis = debouncedSalaryForFreeze + otherIncome.counted;
+    // P1-03: also stale when what is reserved or the days to payday changed today
+    // (adding/removing a commitment or installment, choosing a different payday,
+    // including the first-time setup where salary is typed before the payday).
+    const planKey = `${unpaidCommitmentsSum.toFixed(2)}|${divisor}`;
     const freezeBasisIsStale =
-      lastDailyCalcDate === todayKey && frozenWithSalary !== freezeBasis;
+      lastDailyCalcDate === todayKey && (frozenWithSalary !== freezeBasis || frozenPlanKey !== planKey);
 
     // Item 2d (lab): on the first open of a new salary cycle this effect runs once
     // BEFORE the cycle-roll effect's changes have landed, i.e. with last cycle's
@@ -610,6 +622,7 @@ export default function App() {
       setTodaysSafeAmount(parseFloat(freshDailyAmount.toFixed(2)));
       setLastDailyCalcDate(todayKey);
       setFrozenWithSalary(freezeBasis);
+      setFrozenPlanKey(planKey);
       setFreezeMethodVersion(FREEZE_METHOD_VERSION);
     }
 
@@ -630,7 +643,7 @@ export default function App() {
     setTodaysDailyBaseForBreakdown(parseFloat(currentDailyBase.toFixed(2)));
     setSpentTodayForBreakdown(parseFloat(spentToday.toFixed(2)));
     setOtherIncomeForBreakdown({ counted: otherIncome.counted, upcoming: otherIncome.upcoming });
-  }, [userSalary, debouncedSalaryForFreeze, commitments, installments, goals, transactions, daysToSalary, lastResetCycleKey]);
+  }, [userSalary, debouncedSalaryForFreeze, commitments, installments, goals, transactions, daysToSalary, salaryDay, lastResetCycleKey]);
 
   // Helper sums for dashboard
   const upcomingSum = commitments.filter(c => !c.paid).reduce((sum, c) => sum + c.amount, 0) + sumCarriedCommitments(commitments) + sumReservedInstallments(installments);
@@ -769,6 +782,7 @@ export default function App() {
     setLastDailyCalcDate('');
     setTodaysSafeAmount(0);
     setFrozenWithSalary(0);
+    setFrozenPlanKey('');
     setFreezeMethodVersion(0);
     setLastResetCycleKey('');
     setShowBalances(true);
