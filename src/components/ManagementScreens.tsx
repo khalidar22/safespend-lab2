@@ -49,6 +49,7 @@ import { CURRENCIES, getCurrency } from '../currencies';
 import { getProvidersForCurrency, getProvider } from '../bnplProviders';
 import { supabase } from '../supabaseClient';
 import { KEY_APP_STATE } from '../storageKeys';
+import { buildBackupFile, checkBackupFile, markBackupDone, daysSinceBackup, saveUndoCopy, loadUndoCopy, clearUndoCopy, requestPersistentStorage } from '../backup';
 import { loadAppState, saveConflictBackup, loadConflictBackup, clearConflictBackup } from '../storage';
 import type { ConflictBackup } from '../storage';
 import {
@@ -404,6 +405,9 @@ export const ManagementScreens: React.FC<ManagementScreensProps> = ({
 
   // Import error state
   const [importError, setImportError] = useState<string | null>(null);
+  // P1-17: a checked backup file waits here for the user's confirmation before it replaces the data.
+  const [pendingImport, setPendingImport] = useState<any | null>(null);
+  const [backupTick, setBackupTick] = useState(0); // re-reads «آخر نسخة» / undo after export, import, undo
 
   // Sync state when props change
   React.useEffect(() => {
@@ -1046,6 +1050,19 @@ export const ManagementScreens: React.FC<ManagementScreensProps> = ({
     setExtendRowKey(null);
   };
 
+  const downloadBlob = (blob: Blob, fileName: string) => {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = fileName;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    markBackupDone();
+    setBackupTick(t => t + 1);
+  };
+
   const exportData = () => {
     // H23 fix: localStorage.getItem (and everything below it) ran with no error
     // handling at all — a throwing getItem (private browsing, storage blocked)
@@ -1055,15 +1072,23 @@ export const ManagementScreens: React.FC<ManagementScreensProps> = ({
     try {
       const dataStr = localStorage.getItem(KEY_APP_STATE);
       if (!dataStr) return;
-      const blob = new Blob([dataStr], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `safespend-lab2-backup-${todayLocalISO()}.json`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
+      const fileText = buildBackupFile(dataStr);
+      const fileName = `safespend-lab2-backup-${todayLocalISO()}.json`;
+      requestPersistentStorage();
+      const blob = new Blob([fileText], { type: 'application/json' });
+      const nav: any = navigator;
+      const shareFile = typeof File !== 'undefined' ? new File([blob], fileName, { type: 'application/json' }) : null;
+      // P1-17: on phones the share sheet lets the user save straight to Files / Drive.
+      if (shareFile && nav.canShare && nav.canShare({ files: [shareFile] }) && nav.share) {
+        nav.share({ files: [shareFile], title: fileName })
+          .then(() => { markBackupDone(); setBackupTick(t => t + 1); })
+          .catch((e: any) => {
+            if (e && e.name === 'AbortError') return; // user closed the sheet: not a backup
+            downloadBlob(blob, fileName);
+          });
+        return;
+      }
+      downloadBlob(blob, fileName);
     } catch (err) {
       console.error("Error exporting data", err);
       setImportError(isAr ? 'تعذّر تصدير البيانات. حاول مرة أخرى.' : 'Could not export data. Please try again.');
@@ -1084,8 +1109,19 @@ export const ManagementScreens: React.FC<ManagementScreensProps> = ({
         // state, silently corrupting balances/transactions instead of being
         // rejected with a clear message.
         if (parsed && isValidBackupShape(parsed)) {
-          setImportError(null);
-          onImportState(parsed);
+          const check = checkBackupFile(parsed);
+          if (check === 'damaged') {
+            setImportError(isAr
+              ? 'هذا الملف تالف أو عُدِّل بعد تصديره، فلم يُستورد. اختر ملف نسخة احتياطية سليماً.'
+              : 'This file is damaged or was changed after export, so it was not imported. Pick an intact backup file.');
+          } else if (check === 'newer') {
+            setImportError(isAr
+              ? 'هذا الملف من إصدار أحدث من التطبيق. حدّث التطبيق ثم أعد المحاولة.'
+              : 'This file is from a newer version of the app. Update the app and try again.');
+          } else {
+            setImportError(null);
+            setPendingImport(parsed); // wait for the user's confirmation
+          }
         } else {
           // M47 fix: "make sure the file is valid" gave the user no actual
           // next step -- valid how? Spell out exactly what kind of file is
@@ -3906,7 +3942,33 @@ export const ManagementScreens: React.FC<ManagementScreensProps> = ({
           {/* Section 4: Data Maintenance (Export / Import / Reset) */}
           <div className="bg-[#051613] rounded-2xl border border-rose-950/40 p-4 flex flex-col gap-3 text-xs">
             <h4 className="text-[10px] text-rose-500 font-bold uppercase tracking-wider">{isAr ? "صيانة البيانات والنسخ الاحتياطي" : "Data Maintenance & Backup"}</h4>
-            
+            {(() => {
+              void backupTick;
+              const d = daysSinceBackup();
+              const undo = loadUndoCopy();
+              return (
+                <>
+                  <p data-testid="backup-last" className={`text-[11px] font-bold ${d === null || d >= 7 ? 'text-amber-400' : 'text-emerald-400'}`}>
+                    {d === null
+                      ? (isAr ? 'لم تأخذ نسخة احتياطية بعد' : 'No backup yet')
+                      : d === 0
+                        ? (isAr ? 'آخر نسخة احتياطية: اليوم' : 'Last backup: today')
+                        : (isAr ? `آخر نسخة احتياطية: قبل ${d} ${d === 1 ? 'يوم' : 'أيام'}` : `Last backup: ${d} day${d === 1 ? '' : 's'} ago`)}
+                  </p>
+                  {undo && (
+                    <button
+                      type="button"
+                      data-testid="undo-import"
+                      onClick={() => { onImportState(undo.state); clearUndoCopy(); setBackupTick(t => t + 1); }}
+                      className="py-2 px-3 bg-[#030d0a] border border-amber-500/40 text-amber-300 font-bold rounded-xl text-center hover:bg-amber-950/20"
+                    >
+                      {isAr ? 'تراجع عن آخر استيراد (استرجاع بياناتك السابقة)' : 'Undo last import (restore your previous data)'}
+                    </button>
+                  )}
+                </>
+              );
+            })()}
+
             <div className="grid grid-cols-2 gap-2">
               <button
                 type="button"
@@ -3960,6 +4022,44 @@ export const ManagementScreens: React.FC<ManagementScreensProps> = ({
                 </div>
               )}
 
+              {pendingImport && (
+                <div className="fixed inset-0 bg-[#020b09]/90 z-50 flex items-center justify-center p-4">
+                  <div className="bg-[#03110d] rounded-3xl border border-amber-500/30 p-6 w-full max-w-sm flex flex-col gap-4 shadow-2xl" dir={isAr ? 'rtl' : 'ltr'}>
+                    <h3 className="text-sm font-bold text-white flex items-center gap-2">
+                      <AlertTriangle size={16} className="text-amber-400" />
+                      {isAr ? 'استيراد النسخة الاحتياطية؟' : 'Import this backup?'}
+                    </h3>
+                    <div className="text-[11px] text-slate-300 leading-relaxed flex flex-col gap-2" data-testid="import-summary">
+                      <p>{isAr ? 'سيحلّ محتوى هذا الملف مكان بياناتك الحالية على هذا الجهاز:' : 'This file will replace your current data on this device:'}</p>
+                      <ul className="list-disc ps-5">
+                        {pendingImport._backup?.exportedAt && <li>{isAr ? 'تاريخ النسخة: ' : 'Backup date: '}{String(pendingImport._backup.exportedAt).slice(0, 10)}</li>}
+                        <li>{isAr ? 'الراتب: ' : 'Salary: '}{Number(pendingImport.userSalary ?? 0).toLocaleString('en-US')}</li>
+                        <li>{isAr ? 'عدد العمليات: ' : 'Transactions: '}{Array.isArray(pendingImport.transactions) ? pendingImport.transactions.length : 0}</li>
+                        <li>{isAr ? 'عدد الالتزامات: ' : 'Commitments: '}{Array.isArray(pendingImport.commitments) ? pendingImport.commitments.length : 0}</li>
+                      </ul>
+                      <p>{isAr ? 'نحتفظ بنسخة من بياناتك الحالية، ويمكنك التراجع بعد الاستيراد.' : 'We keep a copy of your current data, so you can undo after importing.'}</p>
+                    </div>
+                    <div className="grid grid-cols-2 gap-2 mt-1">
+                      <button type="button" data-testid="import-cancel" onClick={() => setPendingImport(null)}
+                        className="py-2.5 bg-[#030d0a] border border-emerald-950 text-slate-300 text-xs font-bold rounded-xl hover:bg-emerald-950/30 transition-all">
+                        {isAr ? 'إلغاء' : 'Cancel'}
+                      </button>
+                      <button type="button" data-testid="import-confirm"
+                        onClick={() => {
+                          try { const cur = localStorage.getItem(KEY_APP_STATE); if (cur) saveUndoCopy(cur); } catch { /* ignore */ }
+                          const toImport = pendingImport;
+                          setPendingImport(null);
+                          setBackupTick(t => t + 1);
+                          onImportState(toImport);
+                        }}
+                        className="py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold rounded-xl transition-all">
+                        {isAr ? 'نعم، استورد' : 'Yes, import'}
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )}
+
               <label 
                 className="py-2.5 px-3 bg-[#030d0a] border border-emerald-950 text-emerald-400 font-bold rounded-xl flex items-center justify-center gap-1.5 hover:bg-emerald-950/30 cursor-pointer text-center"
               >
@@ -3968,7 +4068,7 @@ export const ManagementScreens: React.FC<ManagementScreensProps> = ({
                 <input
                   type="file"
                   accept=".json"
-                  onChange={importData}
+                  onChange={(e) => { importData(e); e.target.value = ''; }}
                   className="hidden"
                 />
               </label>

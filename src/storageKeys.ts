@@ -14,3 +14,6 @@ export const KEY_RECORDS_CURSOR = 'safespend-lab2-records-cursor-v2';
 export const KEY_DEMO_NOTICE_SEEN = 'safespend-lab2-demo-notice-seen';
 export const KEY_TOUR_SEEN = 'safespend-lab2-tour-seen';
 export const KEY_SUPABASE_AUTH = 'safespend-lab2-supabase-auth';
+export const KEY_LAST_BACKUP = 'safespend-lab2-last-backup-v1';
+export const KEY_BACKUP_SNOOZE = 'safespend-lab2-backup-snooze-v1';
+export const KEY_UNDO_IMPORT = 'safespend-lab2-undo-import-v1';

@@ -1,3 +1,4 @@
+import { shouldShowBackupReminder, daysSinceBackup, snoozeBackupReminder } from '../backup';
 import React, { useState } from 'react';
 import { 
   Bell, 
@@ -65,6 +66,7 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
   installments = []
 }) => {
   const isAr = lang === 'ar';
+  const [backupTick, setBackupTick] = React.useState(0);
 
   const todayDate = new Date();
   const currentMonthIndex = todayDate.getMonth();
@@ -340,6 +342,35 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
               >
                 {isAr ? 'سجّل الدفع' : 'Record payment'}
               </button>
+            </div>
+          </div>
+        );
+      })()}
+
+      {/* P1-17 — backup reminder: shown when there has never been a backup or the last one is 7+ days old */}
+      {(() => {
+        void backupTick;
+        if (!shouldShowBackupReminder(transactions.length > 0 || userSalary > 0)) return null;
+        const d = daysSinceBackup();
+        return (
+          <div className="px-4 pt-4" data-testid="backup-reminder">
+            <div className="rounded-2xl p-3.5 border bg-sky-500/5 border-sky-500/25 flex flex-col gap-2">
+              <div className="text-[10px] font-bold uppercase tracking-wider text-sky-400">
+                {isAr ? 'احفظ نسخة احتياطية' : 'Back up your data'}
+              </div>
+              <p className="text-[11px] text-slate-400 leading-relaxed">
+                {d === null
+                  ? (isAr ? 'بياناتك محفوظة على هذا الجهاز فقط، ولم تأخذ نسخة احتياطية بعد. إن مُسحت بيانات المتصفح أو حُذف التطبيق تضيع.' : 'Your data lives only on this device and you have not made a backup yet. It is lost if browser data is cleared or the app is deleted.')
+                  : (isAr ? `آخر نسخة احتياطية كانت قبل ${d} أيام. بياناتك على هذا الجهاز فقط.` : `Your last backup was ${d} days ago. Your data lives only on this device.`)}
+              </p>
+              <div className="flex gap-2">
+                <button type="button" onClick={() => onNavigate('settings')} className="flex-1 py-2 bg-sky-600 hover:bg-sky-500 text-white text-[11px] font-bold rounded-xl">
+                  {isAr ? 'افتح النسخ الاحتياطي' : 'Open backup'}
+                </button>
+                <button type="button" data-testid="backup-snooze" onClick={() => { snoozeBackupReminder(); setBackupTick(t => t + 1); }} className="px-4 py-2 bg-[#030d0a] border border-slate-700 text-slate-300 text-[11px] font-bold rounded-xl">
+                  {isAr ? 'لاحقاً' : 'Later'}
+                </button>
+              </div>
             </div>
           </div>
         );
