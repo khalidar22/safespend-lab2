@@ -256,7 +256,10 @@ export const ExpenseAndLeakageScreens: React.FC<ExpenseAndLeakageScreensProps> =
     setAmountError('');
     const amt = parsedAmt.value;
 
-    if (amt > availableToday && !bypassWarning) {
+    // P1-06: the «over today's limit» warning is about today's allowance, so it only
+    // applies to an expense dated today (an earlier-dated one is checked against nothing).
+    const isDatedToday = !expenseDate || expenseDate === todayLocalISO();
+    if (isDatedToday && amt > availableToday && !bypassWarning) {
       setPendingAddAnother(andAddAnother);
       setShowExcessWarning(true);
       return;
