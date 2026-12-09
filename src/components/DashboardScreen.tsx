@@ -19,7 +19,7 @@ import {
   Sparkles
 } from 'lucide-react';
 import { Transaction, SavingBox, Commitment, FamilyMember, AppLanguage, Installment } from '../types';
-import { formatMoney, computeLiveSpent, sumAmounts, getCommitmentsAdvice, sortCommitmentsByDueProximity, getDueReminders, getInstallmentPaymentRows, formatDaysLate, getCommitmentCarriedRows } from '../utils';
+import { formatMoney, getCommitmentDueDateInCycle, computeLiveSpent, sumAmounts, getCommitmentsAdvice, sortCommitmentsByDueProximity, getDueReminders, getInstallmentPaymentRows, formatDaysLate, getCommitmentCarriedRows } from '../utils';
 
 interface DashboardScreenProps {
   lang: AppLanguage;
@@ -179,7 +179,7 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
   // entries while hiding the one that's actually due soonest. Sorting before
   // slicing guarantees the 3 shown here are truly the 3 most urgent, and
   // matches the order used on the full "Upcoming Commitments" screen.
-  const unpaidCommitments = sortCommitmentsByDueProximity<Commitment>(allUnpaidCommitments).slice(0, 3);
+  const unpaidCommitments = sortCommitmentsByDueProximity<Commitment>(allUnpaidCommitments, salaryDay).slice(0, 3);
   // Use the REAL live remaining balance instead of an approximated
   // (dailyAmount × daysLeft) multiplication — accurate even when today's
   // safe-spend ceiling is frozen for the day (rollover budgeting model).
@@ -279,8 +279,8 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
         type DueRow = { id: string; titleAr: string; titleEn: string; amount: number; dueDate: string; paid: boolean; active?: boolean; isInst?: boolean; carriedDays?: number; sortTime: number };
         const now = new Date();
         const thisMonthTime = (day: string) => new Date(now.getFullYear(), now.getMonth(), Math.min(Math.max(parseInt(day, 10) || 1, 1), new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate())).getTime();
-        const commRows: DueRow[] = commitments.map(c => ({ id: c.id, titleAr: c.titleAr, titleEn: c.titleEn, amount: c.amount, dueDate: c.dueDate, paid: c.paid, active: c.active, sortTime: thisMonthTime(c.dueDate) }));
-        const cr = getDueReminders<DueRow>(commRows);
+        const commRows: DueRow[] = commitments.map(c => ({ id: c.id, titleAr: c.titleAr, titleEn: c.titleEn, amount: c.amount, dueDate: c.dueDate, paid: c.paid, active: c.active, sortTime: getCommitmentDueDateInCycle(c.dueDate, salaryDay).getTime() }));
+        const cr = getDueReminders<DueRow>(commRows, now, salaryDay);
         const instRows = getInstallmentPaymentRows(installments, now);
         const toRow = (r: ReturnType<typeof getInstallmentPaymentRows>[number]): DueRow => ({
           id: r.key, titleAr: r.titleAr, titleEn: r.titleEn, amount: r.amount, dueDate: String(r.dueDay), paid: false, isInst: true,
@@ -744,14 +744,17 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
           </div>
 
           <div className="flex flex-col gap-2">
-            {unpaidCommitments.map((comm) => (
+            {unpaidCommitments.map((comm) => {
+              // P1-08: the month shown is the month of the real due date inside the salary cycle.
+              const dueMonthIdx = getCommitmentDueDateInCycle(comm.dueDate, salaryDay).getMonth();
+              return (
               <button
                 key={comm.id}
                 type="button"
                 onClick={() => onNavigate('upcoming')}
                 aria-label={isAr
-                  ? `${comm.titleAr}، يستحق في ${parseInt(comm.dueDate, 10)} ${curMonthAr}، اضغط لعرض التفاصيل`
-                  : `${comm.titleEn}, due on ${curMonthEn} ${parseInt(comm.dueDate, 10)}, tap for details`}
+                  ? `${comm.titleAr}، يستحق في ${parseInt(comm.dueDate, 10)} ${arabicMonths[dueMonthIdx]}، اضغط لعرض التفاصيل`
+                  : `${comm.titleEn}, due on ${englishMonths[dueMonthIdx]} ${parseInt(comm.dueDate, 10)}, tap for details`}
                 className="w-full text-start flex items-center justify-between py-1.5 px-2 rounded-xl hover:bg-emerald-950/20 transition-all cursor-pointer"
               >
                 <div className="flex items-center gap-2.5">
@@ -767,7 +770,7 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
                           August 05" / "يستحق في 05 أغسطس". parseInt strips
                           the padding for display without changing the
                           stored value or any comparison logic elsewhere. */}
-                      {isAr ? `يستحق في ${parseInt(comm.dueDate, 10)} ${curMonthAr}` : `Due on ${curMonthEn} ${parseInt(comm.dueDate, 10)}`}
+                      {isAr ? `يستحق في ${parseInt(comm.dueDate, 10)} ${arabicMonths[dueMonthIdx]}` : `Due on ${englishMonths[dueMonthIdx]} ${parseInt(comm.dueDate, 10)}`}
                     </div>
                   </div>
                 </div>
@@ -781,7 +784,8 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
                   </div>
                 </div>
               </button>
-            ))}
+              );
+            })}
           </div>
 
           <button

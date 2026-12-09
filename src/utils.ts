@@ -94,7 +94,13 @@ export function parseLocalDateOnly(dateStr: string): Date {
 // raw insertion order. `dueDate` only stores a day-of-month (e.g. "05", "28"),
 // so "how soon" means: how many days from today until that day-of-month next
 // occurs, wrapping into next month if this month's occurrence already passed.
-export function sortCommitmentsByDueProximity<T extends { dueDate: string }>(commitments: T[]): T[] {
+export function sortCommitmentsByDueProximity<T extends { dueDate: string }>(commitments: T[], salaryDay?: number): T[] {
+  // P1-08: with a salary day, order by the real due date inside the current salary cycle
+  // (late ones first, then today's, then the coming ones) instead of the calendar month.
+  if (salaryDay) {
+    return [...commitments].sort((a, b) =>
+      getCommitmentDueDateInCycle(a.dueDate, salaryDay).getTime() - getCommitmentDueDateInCycle(b.dueDate, salaryDay).getTime());
+  }
   const todayDay = new Date().getDate();
   const daysInMonth = new Date(new Date().getFullYear(), new Date().getMonth() + 1, 0).getDate();
   const daysUntilDue = (dueDateStr: string): number => {
@@ -105,6 +111,13 @@ export function sortCommitmentsByDueProximity<T extends { dueDate: string }>(com
   return [...commitments].sort((a, b) => daysUntilDue(a.dueDate) - daysUntilDue(b.dueDate));
 }
 
+// P1-08: a commitment's `dueDate` is only a day-of-month. Its real due date is the date with
+// that day inside the CURRENT salary cycle (e.g. payday 25: day 28 -> 28 Nov if today is
+// 8 Dec, day 5 -> 5 Jan if today is 26 Dec). Status («متأخر» / «مستحق») follows from it.
+export function getCommitmentDueDateInCycle(dueDate: string, salaryDay: number): Date {
+  return parseLocalDateOnly(resolveCommitmentPaidDate(dueDate, salaryDay));
+}
+
 // Due-day reminder: pure helper (no stored state). `dueDate` is only a
 // day-of-month, so an unpaid active commitment is "due today" when its day
 // equals today's day, and "overdue" when its day already passed this calendar
@@ -112,8 +125,19 @@ export function sortCommitmentsByDueProximity<T extends { dueDate: string }>(com
 // month's length (e.g. 31 in a 30-day month) is clamped to the month's last day.
 export function getDueReminders<T extends { dueDate: string; paid: boolean; active?: boolean }>(
   commitments: T[],
-  today: Date = new Date()
+  today: Date = new Date(),
+  salaryDay?: number
 ): { dueToday: T[]; overdue: T[] } {
+  if (salaryDay) {
+    // P1-08: compare the real due date inside the current salary cycle with today.
+    const t0 = new Date(today.getFullYear(), today.getMonth(), today.getDate()).getTime();
+    const dueTime = (c: T) => getCommitmentDueDateInCycle(c.dueDate, salaryDay).getTime();
+    const openRows = commitments.filter(c => c.active !== false && !c.paid);
+    return {
+      dueToday: openRows.filter(c => dueTime(c) === t0),
+      overdue: openRows.filter(c => dueTime(c) < t0).sort((a, b) => dueTime(a) - dueTime(b)),
+    };
+  }
   const todayDay = today.getDate();
   const daysInMonth = new Date(today.getFullYear(), today.getMonth() + 1, 0).getDate();
   const effDay = (c: T) => Math.min(Math.max(parseInt(c.dueDate, 10) || 1, 1), daysInMonth);

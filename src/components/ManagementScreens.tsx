@@ -44,7 +44,7 @@ import {
   KidsCard
 } from '../types';
 import type { InstallmentPaymentRow, CommitmentCarriedRow } from '../utils';
-import { formatMoney, payCarriedPayment, undoCarriedPayment, dismissCarriedPayment, restoreDismissedCarriedPayment, cancelInstallmentExtension, parseIso, nextInstallmentDue, formatDayMonth, parseDueDayInput, getInstallmentPaymentRows, formatDaysLate, isoDate, getCycleBounds, sumAmounts, getBnplGuardianStatus, projectBnplRatio, getZakatEstimate, computeEqualSplit, getTotalOwedToUser, buildSplitShareText, createDemoLinkedAccount, getLinkedAccountsTotal, createDemoKidsCard, todayLocalISO, isValidBackupShape, sortCommitmentsByDueProximity, resolveCommitmentPaidDate, getCommitmentCarriedRows, payCarriedCommitment, undoPaidCarriedCommitment, dismissCarriedCommitment, restoreDismissedCarriedCommitment, extendCarriedCommitment, cancelCarriedCommitmentExtension } from '../utils';
+import { formatMoney, getCommitmentDueDateInCycle, payCarriedPayment, undoCarriedPayment, dismissCarriedPayment, restoreDismissedCarriedPayment, cancelInstallmentExtension, parseIso, nextInstallmentDue, formatDayMonth, parseDueDayInput, getInstallmentPaymentRows, formatDaysLate, isoDate, getCycleBounds, sumAmounts, getBnplGuardianStatus, projectBnplRatio, getZakatEstimate, computeEqualSplit, getTotalOwedToUser, buildSplitShareText, createDemoLinkedAccount, getLinkedAccountsTotal, createDemoKidsCard, todayLocalISO, isValidBackupShape, sortCommitmentsByDueProximity, resolveCommitmentPaidDate, getCommitmentCarriedRows, payCarriedCommitment, undoPaidCarriedCommitment, dismissCarriedCommitment, restoreDismissedCarriedCommitment, extendCarriedCommitment, cancelCarriedCommitmentExtension } from '../utils';
 import { CURRENCIES, getCurrency } from '../currencies';
 import { getProvidersForCurrency, getProvider } from '../bnplProviders';
 import { supabase } from '../supabaseClient';
@@ -1628,7 +1628,7 @@ export const ManagementScreens: React.FC<ManagementScreensProps> = ({
                 imminent commitment first, matching what the screen's text tells
                 the user. Same helper is used by the Dashboard's preview widget
                 for this exact list, so both places stay consistent. */}
-            {sortCommitmentsByDueProximity<Commitment>(commitments).map((comm) => {
+            {sortCommitmentsByDueProximity<Commitment>(commitments, salaryDay).map((comm) => {
               // M22 fix: previously every unpaid commitment showed the same
               // amber "Due" badge regardless of whether its due day already
               // passed this month (overdue) or is still ahead (due soon) —
@@ -1636,9 +1636,11 @@ export const ManagementScreens: React.FC<ManagementScreensProps> = ({
               // identical. dueDate only stores a day-of-month, so "overdue"
               // here means that day-of-month has already passed within the
               // current calendar month and the bill is still unpaid.
-              const todayDayNum = new Date().getDate();
-              const rawDueDay = parseInt(comm.dueDate, 10) || 1;
-              const isOverdue = !comm.paid && rawDueDay < todayDayNum;
+              // P1-08: «متأخر» means the real due date inside the current salary cycle
+              // (not the calendar month) has already passed.
+              const _now = new Date();
+              const isOverdue = !comm.paid
+                && getCommitmentDueDateInCycle(comm.dueDate, salaryDay).getTime() < new Date(_now.getFullYear(), _now.getMonth(), _now.getDate()).getTime();
               return (
                 <button
                   key={comm.id}
