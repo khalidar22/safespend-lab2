@@ -658,9 +658,19 @@ export interface BnplGuardianStatus {
   bodyEn: string;
 }
 
-function bnplLevelFromRatio(ratioPct: number): BnplLevel {
-  if (ratioPct >= 33) return 'danger';
-  if (ratioPct >= 20) return 'caution';
+// P1-10: the level is decided on the EXACT ratio (19.5% is still "safe"); it used to be
+// decided on the rounded whole number, so 19.5% became 20 and showed "caution".
+// The shown percentage keeps one decimal for the same reason (19.5%, not 20%).
+function bnplRawRatio(total: number, income: number): number {
+  return income > 0 ? (total / income) * 100 : (total > 0 ? 100 : 0);
+}
+function bnplDisplayPct(raw: number): number {
+  return Math.round(raw * 10) / 10;
+}
+function bnplLevelFromRatio(rawPct: number): BnplLevel {
+  const EPS = 1e-9; // float noise only (e.g. 19.999999999999996 for an exact 20%)
+  if (rawPct >= 33 - EPS) return 'danger';
+  if (rawPct >= 20 - EPS) return 'caution';
   return 'safe';
 }
 
@@ -668,8 +678,9 @@ function bnplLevelFromRatio(ratioPct: number): BnplLevel {
 export function getBnplGuardianStatus(installments: Installment[], monthlyIncome: number): BnplGuardianStatus {
   const active = installments.filter(i => i.remainingPayments > 0);
   const monthlyTotal = active.reduce((s, i) => s + i.monthlyPayment, 0);
-  const ratioPct = monthlyIncome > 0 ? Math.round((monthlyTotal / monthlyIncome) * 100) : (monthlyTotal > 0 ? 100 : 0);
-  const level = bnplLevelFromRatio(ratioPct);
+  const rawRatio = bnplRawRatio(monthlyTotal, monthlyIncome);
+  const ratioPct = bnplDisplayPct(rawRatio);
+  const level = bnplLevelFromRatio(rawRatio);
 
   const copy: Record<BnplLevel, { titleAr: string; titleEn: string; bodyAr: string; bodyEn: string }> = {
     safe: {
@@ -713,10 +724,8 @@ export function projectBnplRatio(
   const active = installments.filter(i => i.remainingPayments > 0);
   const currentTotal = active.reduce((s, i) => s + i.monthlyPayment, 0);
   const projectedTotal = currentTotal + Math.max(0, extraMonthlyPayment);
-  const projectedRatioPct = monthlyIncome > 0
-    ? Math.round((projectedTotal / monthlyIncome) * 100)
-    : (projectedTotal > 0 ? 100 : 0);
-  return { level: bnplLevelFromRatio(projectedRatioPct), projectedRatioPct };
+  const rawRatio = bnplRawRatio(projectedTotal, monthlyIncome);
+  return { level: bnplLevelFromRatio(rawRatio), projectedRatioPct: bnplDisplayPct(rawRatio) };
 }
 
 // ─────────────────────────────────────────────────────────────────────────
