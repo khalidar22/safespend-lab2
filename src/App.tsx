@@ -647,7 +647,9 @@ export default function App() {
     // P1-03: also stale when what is reserved or the days to payday changed today
     // (adding/removing a commitment or installment, choosing a different payday,
     // including the first-time setup where salary is typed before the payday).
-    const planKey = `${unpaidCommitmentsSum.toFixed(2)}|${divisor}`;
+    // Also includes the reserved payments made today, so a ceiling frozen by an older
+    // build (or tab) that did not account for them is recomputed once and healed.
+    const planKey = `${unpaidCommitmentsSum.toFixed(2)}|${divisor}|${reservedPaidToday.toFixed(2)}`;
     const freezeBasisIsStale =
       lastDailyCalcDate === todayKey && (frozenWithSalary !== freezeBasis || frozenPlanKey !== planKey);
 
