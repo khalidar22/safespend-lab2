@@ -736,10 +736,13 @@ export function projectBnplRatio(
 // settings toggle, goals card, annual-report export and the Zakat Box name back.
 export const ZAKAT_UI_ENABLED = false;
 
-// While Zakat is hidden, a goal created earlier as the Zakat Box shows a neutral name
-// (the saved data and its balance are untouched).
+// While Zakat is hidden, a goal created earlier as the Zakat Box is not listed
+// (the saved data is untouched, and it comes back if the flag is turned on).
+export function visibleGoals<T extends { id: string }>(goals: T[]): T[] {
+  return ZAKAT_UI_ENABLED ? goals : goals.filter(g => g.id !== 'zakat-box');
+}
+
 export function goalDisplayTitle(g: { id: string; titleAr: string; titleEn: string }, isAr: boolean): string {
-  if (g.id === 'zakat-box' && !ZAKAT_UI_ENABLED) return isAr ? 'صندوق ادخار' : 'Savings Box';
   return isAr ? g.titleAr : g.titleEn;
 }
 

@@ -44,7 +44,7 @@ import {
   KidsCard
 } from '../types';
 import type { InstallmentPaymentRow, CommitmentCarriedRow } from '../utils';
-import { ZAKAT_UI_ENABLED, goalDisplayTitle, parseLocalDateOnly, formatMoney, getCommitmentDueDateInCycle, payCarriedPayment, undoCarriedPayment, dismissCarriedPayment, restoreDismissedCarriedPayment, cancelInstallmentExtension, parseIso, nextInstallmentDue, formatDayMonth, parseDueDayInput, getInstallmentPaymentRows, formatDaysLate, isoDate, getCycleBounds, sumAmounts, getBnplGuardianStatus, projectBnplRatio, getZakatEstimate, computeEqualSplit, getTotalOwedToUser, buildSplitShareText, createDemoLinkedAccount, getLinkedAccountsTotal, createDemoKidsCard, todayLocalISO, isValidBackupShape, sortCommitmentsByDueProximity, resolveCommitmentPaidDate, getCommitmentCarriedRows, payCarriedCommitment, undoPaidCarriedCommitment, dismissCarriedCommitment, restoreDismissedCarriedCommitment, extendCarriedCommitment, cancelCarriedCommitmentExtension } from '../utils';
+import { ZAKAT_UI_ENABLED, visibleGoals, goalDisplayTitle, parseLocalDateOnly, formatMoney, getCommitmentDueDateInCycle, payCarriedPayment, undoCarriedPayment, dismissCarriedPayment, restoreDismissedCarriedPayment, cancelInstallmentExtension, parseIso, nextInstallmentDue, formatDayMonth, parseDueDayInput, getInstallmentPaymentRows, formatDaysLate, isoDate, getCycleBounds, sumAmounts, getBnplGuardianStatus, projectBnplRatio, getZakatEstimate, computeEqualSplit, getTotalOwedToUser, buildSplitShareText, createDemoLinkedAccount, getLinkedAccountsTotal, createDemoKidsCard, todayLocalISO, isValidBackupShape, sortCommitmentsByDueProximity, resolveCommitmentPaidDate, getCommitmentCarriedRows, payCarriedCommitment, undoPaidCarriedCommitment, dismissCarriedCommitment, restoreDismissedCarriedCommitment, extendCarriedCommitment, cancelCarriedCommitmentExtension } from '../utils';
 import { CURRENCIES, getCurrency } from '../currencies';
 import { getProvidersForCurrency, getProvider } from '../bnplProviders';
 import { supabase } from '../supabaseClient';
@@ -2791,7 +2791,7 @@ export const ManagementScreens: React.FC<ManagementScreensProps> = ({
         })()}
 
         <div className="flex flex-col gap-3.5 mb-4">
-          {goals.map((g) => {
+          {visibleGoals(goals).map((g) => {
             const pct = g.target > 0 ? Math.min(100, Math.round((g.current / g.target) * 100)) : 0;
             return (
               <div key={g.id} className="bg-[#051613] border border-emerald-950 rounded-2xl p-4 shadow-sm">
@@ -2809,7 +2809,7 @@ export const ManagementScreens: React.FC<ManagementScreensProps> = ({
                     <button type="button" onClick={() => handleStartEditGoal(g)} className="p-1 rounded-lg text-slate-500 hover:text-emerald-400 hover:bg-emerald-500/10 transition-all">
                       <Edit3 size={13} />
                     </button>
-                    {g.current > 0 && goals.length > 1 && (
+                    {g.current > 0 && visibleGoals(goals).length > 1 && (
                       <button type="button" onClick={() => setGoalToTransferFrom(g)} className="p-1 rounded-lg text-slate-500 hover:text-amber-400 hover:bg-amber-500/10 transition-all" title={isAr ? "نقل الرصيد لهدف آخر" : "Transfer balance to another goal"}>
                         <ArrowRight size={13} />
                       </button>
@@ -3026,7 +3026,7 @@ export const ManagementScreens: React.FC<ManagementScreensProps> = ({
                   : `${formatMoney(goalToTransferFrom.current, lang, currency)} will move from "${goalToTransferFrom.titleEn}" to the goal you select:`}
               </p>
               <div className="flex flex-col gap-2">
-                {goals.filter(g => g.id !== goalToTransferFrom.id).map(g => (
+                {visibleGoals(goals).filter(g => g.id !== goalToTransferFrom.id).map(g => (
                   <button
                     key={g.id}
                     type="button"
