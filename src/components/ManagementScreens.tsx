@@ -405,6 +405,7 @@ export const ManagementScreens: React.FC<ManagementScreensProps> = ({
 
   // Import error state
   const [importError, setImportError] = useState<string | null>(null);
+  const [importErrorIsSave, setImportErrorIsSave] = useState(false);
   // P1-17: a checked backup file waits here for the user's confirmation before it replaces the data.
   const [pendingImport, setPendingImport] = useState<any | null>(null);
   const [backupTick, setBackupTick] = useState(0); // re-reads «آخر نسخة» / undo after export, import, undo
@@ -1091,7 +1092,8 @@ export const ManagementScreens: React.FC<ManagementScreensProps> = ({
       downloadBlob(blob, fileName);
     } catch (err) {
       console.error("Error exporting data", err);
-      setImportError(isAr ? 'تعذّر تصدير البيانات. حاول مرة أخرى.' : 'Could not export data. Please try again.');
+      setImportErrorIsSave(true);
+      setImportError(isAr ? 'تعذّر حفظ النسخة الاحتياطية. حاول مرة أخرى.' : 'Could not save the backup. Please try again.');
     }
   };
 
@@ -1115,10 +1117,12 @@ export const ManagementScreens: React.FC<ManagementScreensProps> = ({
         if (parsed && isValidBackupShape(parsed) && hasKnownField) {
           const check = checkBackupFile(parsed);
           if (check === 'damaged') {
+            setImportErrorIsSave(false);
             setImportError(isAr
-              ? 'هذا الملف تالف أو عُدِّل بعد تصديره، فلم يُستورد. اختر ملف نسخة احتياطية سليماً.'
-              : 'This file is damaged or was changed after export, so it was not imported. Pick an intact backup file.');
+              ? 'هذا الملف تالف أو عُدِّل بعد حفظه، فلم تتم استعادة البيانات. اختر ملف نسخة احتياطية سليماً.'
+              : 'This file is damaged or was changed after it was saved, so nothing was restored. Pick an intact backup file.');
           } else if (check === 'newer') {
+            setImportErrorIsSave(false);
             setImportError(isAr
               ? 'هذا الملف من إصدار أحدث من التطبيق. حدّث التطبيق ثم أعد المحاولة.'
               : 'This file is from a newer version of the app. Update the app and try again.');
@@ -1131,17 +1135,19 @@ export const ManagementScreens: React.FC<ManagementScreensProps> = ({
           // next step -- valid how? Spell out exactly what kind of file is
           // expected and where to get one, so a person who picked the wrong
           // file knows what to do differently.
+          setImportErrorIsSave(false);
           setImportError(isAr
-            ? 'هذا الملف ليس نسخة بيانات صحيحة من SafeSpend. تأكد من اختيار ملف JSON تم تصديره سابقاً من هذا التطبيق عبر زر "تصدير البيانات"، ثم حاول مرة أخرى.'
-            : 'This file is not a valid SafeSpend backup. Make sure you\'re selecting a JSON file that was previously exported from this app using the "Export Data" button, then try again.');
+            ? 'هذا الملف ليس نسخة بيانات صحيحة من SafeSpend. تأكد من اختيار ملف JSON تم حفظه سابقاً من هذا التطبيق عبر زر "حفظ نسخة احتياطية"، ثم حاول مرة أخرى.'
+            : 'This file is not a valid SafeSpend backup. Make sure you\'re selecting a JSON file that was previously saved from this app using the "Save Backup" button, then try again.');
         }
       } catch (err) {
         // M47 fix: same actionable-guidance improvement for the JSON
         // syntax-error case (e.g. a non-JSON file, or a corrupted/edited
         // export) -- tell the user what to pick, not just that it failed.
+        setImportErrorIsSave(false);
         setImportError(isAr
-          ? 'تعذّرت قراءة هذا الملف كملف بيانات SafeSpend. تأكد من اختيار ملف JSON صحيح تم تصديره سابقاً من هذا التطبيق (وليس معدَّلاً يدوياً)، ثم حاول مرة أخرى.'
-          : 'This file could not be read as SafeSpend data. Make sure you\'re selecting a valid, unmodified JSON file that was previously exported from this app, then try again.');
+          ? 'تعذّرت قراءة هذا الملف كملف بيانات SafeSpend. تأكد من اختيار ملف JSON صحيح تم حفظه سابقاً من هذا التطبيق (وليس معدَّلاً يدوياً)، ثم حاول مرة أخرى.'
+          : 'This file could not be read as SafeSpend data. Make sure you\'re selecting a valid, unmodified JSON file that was previously saved from this app, then try again.');
       }
     };
     reader.readAsText(file);
@@ -3856,7 +3862,7 @@ export const ManagementScreens: React.FC<ManagementScreensProps> = ({
                       <p><strong className="text-emerald-400">عن هذا التطبيق:</strong> SafeSpend نسخة محاكاة تجريبية (Simulator) لإدارة المصروفات الشخصية، تعمل بالكامل على جهازك بلا خادم أو حساب أو اتصال إنترنت مطلوب لعملها.</p>
                       <p><strong className="text-emerald-400">لا يوجد فريق دعم رسمي حالياً:</strong> بما أن هذا وضع تجريبي محلي بالكامل، لا يوجد فريق دعم بشري يستقبل تذاكر دعم في هذه النسخة — لكن أي ملاحظة أو خطأ تلقاه، تواصل معي عبر زر "ملاحظات" الأخضر الموجود بأعلى كل شاشة في التطبيق.</p>
                       <p><strong className="text-emerald-400">أين بياناتي؟ هل هي آمنة؟</strong> راجع "سياسة الخصوصية والشروط" أعلاه — كل بياناتك محفوظة محلياً فقط على جهازك.</p>
-                      <p><strong className="text-emerald-400">كيف أحتفظ بنسخة من بياناتي أو أنقلها لجهاز آخر؟</strong> استخدم "تصدير البيانات" في قسم "صيانة البيانات والنسخ الاحتياطي" أدناه، ثم "استيراد البيانات" على الجهاز الآخر.{SYNC_ENABLED && " أو فعّل \"المزامنة السحابية\" ليتم ذلك تلقائياً (اشرح أدناه)."}</p>
+                      <p><strong className="text-emerald-400">كيف أحتفظ بنسخة من بياناتي أو أنقلها لجهاز آخر؟</strong> استخدم "حفظ نسخة احتياطية" في قسم "صيانة البيانات والنسخ الاحتياطي" أدناه، ثم "استعادة نسخة احتياطية" على الجهاز الآخر.{SYNC_ENABLED && " أو فعّل \"المزامنة السحابية\" ليتم ذلك تلقائياً (اشرح أدناه)."}</p>
                       {SYNC_ENABLED && (<>
                       <p><strong className="text-emerald-400">كيف تعمل المزامنة السحابية بالضبط؟</strong> هي ميزة اختيارية ومتوقفة افتراضياً. جهازك يبقى دائماً المرجع الأساسي: كل شيء يُحفظ محلياً أولاً وفوراً، ثم تُرفع نسخة للسحابة بالخلفية. ولو انقطع الإنترنت يستمر التطبيق طبيعياً ويُكمل الرفع تلقائياً عند عودة الاتصال.</p>
                       <p><strong className="text-emerald-400">ماذا يحدث عند تسجيل الدخول من جهاز ثانٍ؟</strong> يقارن التطبيق أولاً قبل أن يكتب أي شيء. إن كان الجهاز الجديد بلا بيانات مسجّلة، تُجلب بياناتك من السحابة إليه مباشرة. وإن كان الجهازان يحتويان بيانات فعلية، <strong>يتوقف التطبيق ويسألك أي نسخة تبقى</strong> ويعرض عدد السجلات بكل نسخة ووقت آخر تحديث — لا دمج تلقائي ولا اختيار نيابة عنك.</p>
@@ -3871,7 +3877,7 @@ export const ManagementScreens: React.FC<ManagementScreensProps> = ({
                       <p><strong className="text-emerald-400">About this app:</strong> SafeSpend is a demo simulator for personal expense management, running entirely on your device with no server, account, or internet connection required.</p>
                       <p><strong className="text-emerald-400">No official support team yet:</strong> Since this is a fully local demo, there's no human support team receiving tickets in this build — but for any feedback or bug, use the green "Feedback" button at the top of every screen in the app.</p>
                       <p><strong className="text-emerald-400">Where is my data? Is it safe?</strong> See "Terms & Privacy Agreement" above — all your data is stored locally on your device only.</p>
-                      <p><strong className="text-emerald-400">How do I back up my data or move it to another device?</strong> Use "Export Data" in the "Data Maintenance & Backup" section below, then "Import Data" on the other device.{SYNC_ENABLED && " Or turn on \"Cloud Sync\" to have it happen automatically (explained below)."}</p>
+                      <p><strong className="text-emerald-400">How do I back up my data or move it to another device?</strong> Use "Save Backup" in the "Data Maintenance & Backup" section below, then "Restore Backup" on the other device.{SYNC_ENABLED && " Or turn on \"Cloud Sync\" to have it happen automatically (explained below)."}</p>
                       {SYNC_ENABLED && (<>
                       <p><strong className="text-emerald-400">How does Cloud Sync actually work?</strong> It's optional and off by default. Your device always stays the primary copy: everything saves locally first and instantly, then a copy is uploaded in the background. If you lose connectivity the app keeps working normally and finishes the upload automatically once you're back online.</p>
                       <p><strong className="text-emerald-400">What happens when I sign in on a second device?</strong> The app compares before writing anything. If the new device has no recorded data, your cloud data is pulled onto it. If both the device and the cloud hold real data, <strong>the app stops and asks you which copy to keep</strong>, showing the record count on each side and when the cloud copy was last updated — no automatic merging, and no choosing on your behalf.</p>
@@ -3916,7 +3922,7 @@ export const ManagementScreens: React.FC<ManagementScreensProps> = ({
                       </>)}
                       <p><strong className="text-emerald-400">المشاركة مع أطراف ثالثة:</strong> لا تُشارك بياناتك مع أي طرف ثالث ولا تُستخدم لأي غرض تسويقي إطلاقاً.{SYNC_ENABLED && " وإن فعّلت المزامنة، فالطرف الوحيد الذي تمر عبره بياناتك هو مزوّد الاستضافة (Supabase) بصفته معالِجاً تقنياً للتخزين فقط."}</p>
                       <p><strong className="text-emerald-400">حذف بياناتك:</strong> يمكنك حذف كل بياناتك بالكامل في أي وقت عبر زر "حذف كل البيانات والبدء من جديد" في قسم "صيانة البيانات والنسخ الاحتياطي" أدناه.</p>
-                      <p><strong className="text-emerald-400">حقوقك بموجب نظام حماية البيانات الشخصية السعودي (PDPL):</strong> لديك الحق الكامل بالوصول لبياناتك (عبر "تصدير البيانات")، وتصحيحها، وحذفها — وبما أن التخزين محلي بالكامل، هذه الحقوق متاحة لك مباشرة وفورياً بلا حاجة لطلب من أي جهة.</p>
+                      <p><strong className="text-emerald-400">حقوقك بموجب نظام حماية البيانات الشخصية السعودي (PDPL):</strong> لديك الحق الكامل بالوصول لبياناتك (عبر "حفظ نسخة احتياطية")، وتصحيحها، وحذفها — وبما أن التخزين محلي بالكامل، هذه الحقوق متاحة لك مباشرة وفورياً بلا حاجة لطلب من أي جهة.</p>
                       <p className="text-slate-500 text-[10px]">آخر تحديث: سبتمبر 2026.</p>
                     </>
                   ) : (
@@ -3927,7 +3933,7 @@ export const ManagementScreens: React.FC<ManagementScreensProps> = ({
                       </>)}
                       <p><strong className="text-emerald-400">Third-party sharing:</strong> Your data is never shared with any third party and is never used for marketing.{SYNC_ENABLED && " If you enable sync, the only party your data passes through is the hosting provider (Supabase), acting purely as a technical storage processor."}</p>
                       <p><strong className="text-emerald-400">Deleting your data:</strong> You can delete all your data at any time via the "Delete All Data & Start Fresh" button in the "Data Maintenance & Backup" section below.</p>
-                      <p><strong className="text-emerald-400">Your rights under Saudi PDPL:</strong> You have full rights to access your data (via "Export Data"), correct it, and delete it — and since storage is fully local, these rights are immediately available to you without needing to request anything from anyone.</p>
+                      <p><strong className="text-emerald-400">Your rights under Saudi PDPL:</strong> You have full rights to access your data (via "Save Backup"), correct it, and delete it — and since storage is fully local, these rights are immediately available to you without needing to request anything from anyone.</p>
                       <p className="text-slate-500 text-[10px]">Last updated: September 2026.</p>
                     </>
                   )}
@@ -3966,13 +3972,15 @@ export const ManagementScreens: React.FC<ManagementScreensProps> = ({
                       onClick={() => { onImportState(undo.state, { resetFrozen: true }); clearUndoCopy(); setBackupTick(t => t + 1); }}
                       className="py-2 px-3 bg-[#030d0a] border border-amber-500/40 text-amber-300 font-bold rounded-xl text-center hover:bg-amber-950/20"
                     >
-                      {(() => {
-                        const at = new Date(undo.at);
-                        const hm = `${String(at.getHours()).padStart(2, '0')}:${String(at.getMinutes()).padStart(2, '0')}`;
-                        const sameDay = at.toDateString() === new Date().toDateString();
-                        const when = sameDay ? (isAr ? `اليوم ${hm}` : `today ${hm}`) : (isAr ? `أمس ${hm}` : `yesterday ${hm}`);
-                        return isAr ? `تراجع عن استيراد ${when} (استرجاع بياناتك قبله)` : `Undo the import of ${when} (restore your data from before it)`;
-                      })()}
+                      <span>{isAr ? 'التراجع عن آخر استعادة' : 'Undo last restore'}</span>
+                      <span data-testid="undo-import-when" className="block text-[10px] font-normal opacity-70 mt-0.5">
+                        {(() => {
+                          const at = new Date(undo.at);
+                          const hm = `${String(at.getHours()).padStart(2, '0')}:${String(at.getMinutes()).padStart(2, '0')}`;
+                          const sameDay = at.toDateString() === new Date().toDateString();
+                          return sameDay ? (isAr ? `اليوم ${hm}` : `today ${hm}`) : (isAr ? `أمس ${hm}` : `yesterday ${hm}`);
+                        })()}
+                      </span>
                     </button>
                   )}
                 </>
@@ -3986,7 +3994,7 @@ export const ManagementScreens: React.FC<ManagementScreensProps> = ({
                 className="py-2.5 px-3 bg-[#030d0a] border border-emerald-950 text-emerald-400 font-bold rounded-xl flex items-center justify-center gap-1.5 hover:bg-emerald-950/30 cursor-pointer"
               >
                 <Save size={13} />
-                <span>{isAr ? "تصدير البيانات" : "Export Data"}</span>
+                <span>{isAr ? "حفظ نسخة احتياطية" : "Save Backup"}</span>
               </button>
 
               {/* M53 fix: privacy/security warning shown before the unencrypted
@@ -3997,7 +4005,7 @@ export const ManagementScreens: React.FC<ManagementScreensProps> = ({
                   <div className="bg-[#03110d] rounded-3xl border border-rose-950/60 p-6 w-full max-w-sm flex flex-col gap-4 shadow-2xl" dir={isAr ? 'rtl' : 'ltr'}>
                     <h3 className="text-sm font-bold text-white flex items-center gap-2">
                       <AlertTriangle size={16} className="text-rose-400" />
-                      {isAr ? "قبل تصدير بياناتك" : "Before you export your data"}
+                      {isAr ? "قبل حفظ نسخة من بياناتك" : "Before you save a backup"}
                     </h3>
                     <div className="text-[11px] text-slate-300 leading-relaxed flex flex-col gap-2.5">
                       {isAr ? (
@@ -4025,7 +4033,7 @@ export const ManagementScreens: React.FC<ManagementScreensProps> = ({
                         onClick={() => { setShowExportWarning(false); exportData(); }}
                         className="py-2.5 bg-rose-500 hover:bg-rose-400 text-[#030d0a] text-xs font-bold rounded-xl transition-all"
                       >
-                        {isAr ? "تصدير الآن" : "Export Anyway"}
+                        {isAr ? "نسخة احتياطية الآن" : "Save backup now"}
                       </button>
                     </div>
                   </div>
@@ -4037,7 +4045,7 @@ export const ManagementScreens: React.FC<ManagementScreensProps> = ({
                   <div className="bg-[#03110d] rounded-3xl border border-amber-500/30 p-6 w-full max-w-sm flex flex-col gap-4 shadow-2xl" dir={isAr ? 'rtl' : 'ltr'}>
                     <h3 className="text-sm font-bold text-white flex items-center gap-2">
                       <AlertTriangle size={16} className="text-amber-400" />
-                      {isAr ? 'استيراد النسخة الاحتياطية؟' : 'Import this backup?'}
+                      {isAr ? 'استعادة النسخة الاحتياطية؟' : 'Restore this backup?'}
                     </h3>
                     <div className="text-[11px] text-slate-300 leading-relaxed flex flex-col gap-2" data-testid="import-summary">
                       <p>{isAr ? 'سيحلّ محتوى هذا الملف مكان بياناتك الحالية على هذا الجهاز:' : 'This file will replace your current data on this device:'}</p>
@@ -4052,7 +4060,7 @@ export const ManagementScreens: React.FC<ManagementScreensProps> = ({
                           {isAr ? `تحذير: هذا الملف بلا أي عملية، وسيمسح عملياتك الحالية (${transactions.length}).` : `Warning: this file has no transactions and will erase your current ones (${transactions.length}).`}
                         </p>
                       )}
-                      <p>{isAr ? 'نحتفظ بنسخة من بياناتك الحالية، ويمكنك التراجع بعد الاستيراد.' : 'We keep a copy of your current data, so you can undo after importing.'}</p>
+                      <p>{isAr ? 'نحتفظ بنسخة من بياناتك الحالية، ويمكنك التراجع بعد الاستعادة.' : 'We keep a copy of your current data, so you can undo after restoring.'}</p>
                     </div>
                     <div className="grid grid-cols-2 gap-2 mt-1">
                       <button type="button" data-testid="import-cancel" onClick={() => setPendingImport(null)}
@@ -4068,7 +4076,7 @@ export const ManagementScreens: React.FC<ManagementScreensProps> = ({
                           onImportState(toImport, { resetFrozen: true });
                         }}
                         className="py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold rounded-xl transition-all">
-                        {isAr ? 'نعم، استورد' : 'Yes, import'}
+                        {isAr ? 'نعم، استعد البيانات' : 'Yes, restore'}
                       </button>
                     </div>
                   </div>
@@ -4079,7 +4087,7 @@ export const ManagementScreens: React.FC<ManagementScreensProps> = ({
                 className="py-2.5 px-3 bg-[#030d0a] border border-emerald-950 text-emerald-400 font-bold rounded-xl flex items-center justify-center gap-1.5 hover:bg-emerald-950/30 cursor-pointer text-center"
               >
                 <Save size={13} className="rotate-180" />
-                <span>{isAr ? "استيراد البيانات" : "Import Data"}</span>
+                <span>{isAr ? "استعادة نسخة احتياطية" : "Restore Backup"}</span>
                 <input
                   type="file"
                   accept=".json"
@@ -4114,14 +4122,14 @@ export const ManagementScreens: React.FC<ManagementScreensProps> = ({
                     {isAr ? (
                       <>
                         <p>سيتم حذف <strong className="text-rose-300">كل بياناتك</strong> نهائياً من هذا الجهاز — المعاملات، الفئات، الالتزامات، الأقساط، الأهداف، الراتب، وكل الإعدادات — والعودة لشاشة البداية كأنك تفتح التطبيق لأول مرة.</p>
-                        <p>هذا الإجراء <strong className="text-rose-300">لا يمكن التراجع عنه</strong>. إن أردت الاحتفاظ بنسخة، اضغط "تصدير البيانات" أولاً قبل المتابعة.</p>
-                        <p>وتُحذف أيضاً أي نسخ احتياطية مؤقتة محفوظة داخل التطبيق على هذا الجهاز (مثل نسخة «التراجع عن الاستيراد»). أما الملفات التي صدّرتها وحفظتها بنفسك فلا تُمس.</p>
+                        <p>هذا الإجراء <strong className="text-rose-300">لا يمكن التراجع عنه</strong>. إن أردت الاحتفاظ بنسخة، اضغط "حفظ نسخة احتياطية" أولاً قبل المتابعة.</p>
+                        <p>وتُحذف أيضاً أي نسخ احتياطية مؤقتة محفوظة داخل التطبيق على هذا الجهاز (مثل نسخة «التراجع عن الاستعادة»). أما النسخ التي حفظتها بنفسك فلا تُمس.</p>
                       </>
                     ) : (
                       <>
                         <p>This permanently deletes <strong className="text-rose-300">all your data</strong> on this device — transactions, categories, commitments, installments, goals, salary, and every setting — and returns you to the start screen as if opening the app for the first time.</p>
-                        <p>This action <strong className="text-rose-300">cannot be undone</strong>. If you want to keep a copy, tap "Export Data" first before continuing.</p>
-                        <p>Any temporary backup copies kept inside the app on this device (such as the "undo import" copy) are deleted too. Files you exported and saved yourself are not touched.</p>
+                        <p>This action <strong className="text-rose-300">cannot be undone</strong>. If you want to keep a copy, tap "Save Backup" first before continuing.</p>
+                        <p>Any temporary backup copies kept inside the app on this device (such as the "undo restore" copy) are deleted too. Backups you saved yourself are not touched.</p>
                       </>
                     )}
                   </div>
@@ -4191,14 +4199,14 @@ export const ManagementScreens: React.FC<ManagementScreensProps> = ({
                 <AlertTriangle size={22} />
               </div>
               <h3 className="text-sm font-bold text-white">
-                {isAr ? "تعذّر الاستيراد" : "Import Failed"}
+                {isAr ? (importErrorIsSave ? "تعذّر حفظ النسخة الاحتياطية" : "تعذّرت استعادة البيانات") : (importErrorIsSave ? "Could not save the backup" : "Restore failed")}
               </h3>
               <p className="text-xs text-slate-400 leading-relaxed">
                 {importError}
               </p>
               <button
                 type="button"
-                onClick={() => setImportError(null)}
+                onClick={() => { setImportError(null); setImportErrorIsSave(false); }}
                 className="py-2 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold rounded-xl transition-all mt-2"
               >
                 {isAr ? "حسناً" : "OK"}

@@ -1007,11 +1007,11 @@ export default function App() {
         <div role="alert" dir={lang === 'ar' ? 'rtl' : 'ltr'} data-testid="save-failed-banner" className="shrink-0 w-full bg-rose-600 text-white text-[12px] font-bold leading-snug px-3 py-2 flex items-center gap-2 z-50">
           <span className="flex-1">
             {lang === 'ar'
-              ? 'تعذّر حفظ بياناتك على هذا الجهاز لأن التخزين ممتلئ. صدّر نسخة الآن قبل إغلاق التطبيق، وإلا ضاعت آخر تغييراتك.'
-              : 'Your data could not be saved because device storage is full. Export a copy now before closing the app, or your latest changes will be lost.'}
+              ? 'تعذّر حفظ بياناتك على هذا الجهاز لأن التخزين ممتلئ. احفظ نسخة احتياطية الآن قبل إغلاق التطبيق، وإلا ضاعت آخر تغييراتك.'
+              : 'Your data could not be saved because device storage is full. Save a backup now before closing the app, or your latest changes will be lost.'}
           </span>
           <button type="button" data-testid="save-failed-export" onClick={exportUnsavedState} className="shrink-0 px-3 py-1.5 bg-white text-rose-700 rounded-lg text-[12px] font-extrabold">
-            {lang === 'ar' ? 'تصدير الآن' : 'Export now'}
+            {lang === 'ar' ? 'نسخة احتياطية الآن' : 'Save backup now'}
           </button>
         </div>
       )}
