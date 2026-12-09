@@ -64,6 +64,7 @@ import {
 import { formatMoney, computeLiveSpent, getCycleBounds, sumAmounts, todayLocalISO , rollInstallmentToCycle, rollCommitmentToCycle, getCycleKey, sumCarriedCommitments, sumReservedInstallments, sumOtherIncomeForCycle, parseLocalDateOnly } from './utils';
 import { loadAppState, saveAppState, saveConflictBackup, blockSavesForReset, getUnsavedState, SAVE_FAILED_EVENT, SAVE_OK_EVENT } from './storage';
 import { buildBackupFile, markBackupDone } from './backup';
+import { CURRENCIES } from './currencies';
 import { KEY_APP_STATE, KEY_DEMO_NOTICE_SEEN, KEY_TOUR_SEEN, ALL_LAB_KEYS } from './storageKeys';
 import { supabase } from './supabaseClient';
 import { syncCycle } from './syncRecords';
@@ -563,7 +564,7 @@ export default function App() {
     }
     // daysToSalary changes at midnight, so a tab left open across the start of a
     // new cycle rolls too (no-op whenever the stored cycle key already matches).
-  }, [salaryDay, daysToSalary]);
+  }, [salaryDay, daysToSalary, lastResetCycleKey]);
 
   // Recalculate Available Today based on Salary, Commitments, Goals, and Spent This Month
   useEffect(() => {
@@ -794,7 +795,7 @@ export default function App() {
   };
 
   // Import State from JSON file
-  const handleImportState = (imported: any) => {
+  const handleImportState = (imported: any, opts?: { resetFrozen?: boolean }) => {
     if (!imported) return;
     if (imported.lang) setLang(imported.lang);
     if (imported.showBalances !== undefined) setShowBalances(imported.showBalances);
@@ -802,6 +803,8 @@ export default function App() {
     if (imported.userEmail !== undefined) setUserEmail(imported.userEmail);
     if (imported.isNameCustomized !== undefined) setIsNameCustomized(imported.isNameCustomized);
     if (imported.userSalary !== undefined) setUserSalary(imported.userSalary);
+    // A manual import replaces the payday wholesale: it is not a payday EDIT for the cycle roll.
+    if (opts?.resetFrozen && typeof imported.salaryDay === 'number') prevSalaryDayRef.current = imported.salaryDay;
     if (imported.salaryDay !== undefined) setSalaryDay(imported.salaryDay);
     if (imported.userIncomeSource !== undefined) setUserIncomeSource(imported.userIncomeSource);
     // الصناديق أولاً — الترحيل يحتاجها للمطابقة
@@ -819,6 +822,33 @@ export default function App() {
     if (imported.kidsCards !== undefined) setKidsCards(imported.kidsCards);
     if (imported.isPremium !== undefined) setIsPremium(imported.isPremium);
     if (imported.zakatFeatureEnabled !== undefined) setZakatFeatureEnabled(imported.zakatFeatureEnabled);
+    // P2-03: these were silently ignored before (a backup in USD came back in SAR).
+    // Applied only for a manual import / undo (opts.resetFrozen); cloud sync and the conflict
+    // dialog keep their previous behavior.
+    if (opts?.resetFrozen) {
+      if (typeof imported.currency === 'string' && CURRENCIES.some(c => c.code === imported.currency)) setCurrency(imported.currency);
+      if (typeof imported.microThresholdPct === 'number' && Number.isFinite(imported.microThresholdPct) && imported.microThresholdPct >= 0 && imported.microThresholdPct <= 100) setMicroThresholdPct(imported.microThresholdPct);
+      // The roll effect depends on lastResetCycleKey, so an older-cycle backup rolls right away.
+      if (typeof imported.lastResetCycleKey === 'string' && /^\d{4}-(?:\d|1[01])$/.test(imported.lastResetCycleKey)) {
+        // Never accept a cycle in the future (it would invent up to 120 overdue payments).
+        const sd = typeof imported.salaryDay === 'number' ? imported.salaryDay : salaryDay;
+        const [iy, im] = imported.lastResetCycleKey.split('-').map(Number);
+        const [cy, cm] = getCycleKey(sd).split('-').map(Number);
+        if (iy * 12 + im <= cy * 12 + cm) setLastResetCycleKey(imported.lastResetCycleKey);
+      }
+      const ba = imported.balanceAdjust;
+      setBalanceAdjust(ba && typeof ba.amount === 'number' && Number.isFinite(ba.amount) && typeof ba.cycleKey === 'string' ? ba : null);
+    }
+    // A manual import / undo replaces the data under the frozen daily number, so drop the frozen
+    // values and let them be recomputed from the imported data (never done for cloud sync, which
+    // calls this on every sync).
+    if (opts?.resetFrozen) {
+      setLastDailyCalcDate('');
+      setTodaysSafeAmount(0);
+      setFrozenWithSalary(0);
+      setFrozenPlanKey('');
+      setLastSeenAlertState('');
+    }
 
     setActiveScreen('dashboard');
   };

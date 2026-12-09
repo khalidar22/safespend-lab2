@@ -89,7 +89,7 @@ interface ManagementScreensProps {
   setUserEmail: (email: string) => void;
   isNameCustomized: boolean;
   setIsNameCustomized: (val: boolean) => void;
-  onImportState: (state: any) => void;
+  onImportState: (state: any, opts?: { resetFrozen?: boolean }) => void;
   // Bug fix (#7): a real, in-app "delete everything and start fresh" action
   // — previously this didn't exist for real users at all (see the FAQ text
   // this replaces below), so every re-test on the same device/browser kept
@@ -1108,7 +1108,11 @@ export const ManagementScreens: React.FC<ManagementScreensProps> = ({
         // well-formed) JSON file would be applied directly to the app's
         // state, silently corrupting balances/transactions instead of being
         // rejected with a clear message.
-        if (parsed && isValidBackupShape(parsed)) {
+        // P2-03: every field of the shape check is optional, so "{}" (or any JSON with none of our
+        // fields) used to pass. A real backup always holds at least one of these.
+        const KNOWN_FIELDS = ['transactions', 'userSalary', 'salaryDay', 'commitments', 'savingBoxes', 'installments', 'goals'];
+        const hasKnownField = !!parsed && typeof parsed === 'object' && KNOWN_FIELDS.some(k => k in parsed);
+        if (parsed && isValidBackupShape(parsed) && hasKnownField) {
           const check = checkBackupFile(parsed);
           if (check === 'damaged') {
             setImportError(isAr
@@ -3959,7 +3963,7 @@ export const ManagementScreens: React.FC<ManagementScreensProps> = ({
                     <button
                       type="button"
                       data-testid="undo-import"
-                      onClick={() => { onImportState(undo.state); clearUndoCopy(); setBackupTick(t => t + 1); }}
+                      onClick={() => { onImportState(undo.state, { resetFrozen: true }); clearUndoCopy(); setBackupTick(t => t + 1); }}
                       className="py-2 px-3 bg-[#030d0a] border border-amber-500/40 text-amber-300 font-bold rounded-xl text-center hover:bg-amber-950/20"
                     >
                       {(() => {
@@ -4043,6 +4047,11 @@ export const ManagementScreens: React.FC<ManagementScreensProps> = ({
                         <li>{isAr ? 'عدد العمليات: ' : 'Transactions: '}{Array.isArray(pendingImport.transactions) ? pendingImport.transactions.length : 0}</li>
                         <li>{isAr ? 'عدد الالتزامات: ' : 'Commitments: '}{Array.isArray(pendingImport.commitments) ? pendingImport.commitments.length : 0}</li>
                       </ul>
+                      {Array.isArray(pendingImport.transactions) && pendingImport.transactions.length === 0 && transactions.length > 0 && (
+                        <p data-testid="import-empty-warning" className="text-rose-300 font-bold">
+                          {isAr ? `تحذير: هذا الملف بلا أي عملية، وسيمسح عملياتك الحالية (${transactions.length}).` : `Warning: this file has no transactions and will erase your current ones (${transactions.length}).`}
+                        </p>
+                      )}
                       <p>{isAr ? 'نحتفظ بنسخة من بياناتك الحالية، ويمكنك التراجع بعد الاستيراد.' : 'We keep a copy of your current data, so you can undo after importing.'}</p>
                     </div>
                     <div className="grid grid-cols-2 gap-2 mt-1">
@@ -4056,7 +4065,7 @@ export const ManagementScreens: React.FC<ManagementScreensProps> = ({
                           const toImport = pendingImport;
                           setPendingImport(null);
                           setBackupTick(t => t + 1);
-                          onImportState(toImport);
+                          onImportState(toImport, { resetFrozen: true });
                         }}
                         className="py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold rounded-xl transition-all">
                         {isAr ? 'نعم، استورد' : 'Yes, import'}
