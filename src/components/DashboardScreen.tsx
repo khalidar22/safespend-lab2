@@ -19,7 +19,7 @@ import {
   Sparkles
 } from 'lucide-react';
 import { Transaction, SavingBox, Commitment, FamilyMember, AppLanguage, Installment } from '../types';
-import { formatMoney, getCommitmentDueDateInCycle, computeLiveSpent, sumAmounts, getCommitmentsAdvice, sortCommitmentsByDueProximity, getDueReminders, getInstallmentPaymentRows, formatDaysLate, getCommitmentCarriedRows } from '../utils';
+import { parseLocalDateOnly, formatMoney, getCommitmentDueDateInCycle, computeLiveSpent, sumAmounts, getCommitmentsAdvice, sortCommitmentsByDueProximity, getDueReminders, getInstallmentPaymentRows, formatDaysLate, getCommitmentCarriedRows } from '../utils';
 
 interface DashboardScreenProps {
   lang: AppLanguage;
@@ -91,7 +91,7 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
   const spentToday = sumAmounts(
     transactions.filter(t => {
       if (t.type !== 'expense') return false;
-      const tDate = new Date(t.date);
+      const tDate = parseLocalDateOnly(t.date);
       return tDate.getDate() === todayDate.getDate() &&
              tDate.getMonth() === todayDate.getMonth() &&
              tDate.getFullYear() === todayDate.getFullYear();

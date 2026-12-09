@@ -61,7 +61,7 @@ import {
   INITIAL_GOALS,
   INITIAL_FAMILY_MEMBERS
 } from './mockData';
-import { formatMoney, computeLiveSpent, getCycleBounds, sumAmounts, todayLocalISO , rollInstallmentToCycle, rollCommitmentToCycle, getCycleKey, sumCarriedCommitments, sumReservedInstallments, sumOtherIncomeForCycle } from './utils';
+import { formatMoney, computeLiveSpent, getCycleBounds, sumAmounts, todayLocalISO , rollInstallmentToCycle, rollCommitmentToCycle, getCycleKey, sumCarriedCommitments, sumReservedInstallments, sumOtherIncomeForCycle, parseLocalDateOnly } from './utils';
 import { loadAppState, saveAppState, saveConflictBackup } from './storage';
 import { KEY_APP_STATE, KEY_DEMO_NOTICE_SEEN, KEY_TOUR_SEEN } from './storageKeys';
 import { supabase } from './supabaseClient';
@@ -502,7 +502,7 @@ export default function App() {
           if (!txId) return true;
           const tx = transactions.find(t => t.id === txId);
           if (!tx) return true;
-          const d = new Date(tx.date);
+          const d = parseLocalDateOnly(tx.date);
           return d >= newStart && d < newEnd;
         };
         setCommitments(prev => prev.map(c => {
@@ -561,7 +561,7 @@ export default function App() {
     const spentThisMonth = sumAmounts(
       transactions.filter(t => {
         if (t.type !== 'expense') return false;
-        const tDate = new Date(t.date);
+        const tDate = parseLocalDateOnly(t.date);
         return tDate >= cycleStart && tDate < cycleEnd;
       })
     );
@@ -582,7 +582,7 @@ export default function App() {
     const spentBeforeToday = sumAmounts(
       transactions.filter(t => {
         if (t.type !== 'expense') return false;
-        const tDate = new Date(t.date);
+        const tDate = parseLocalDateOnly(t.date);
         const isToday = tDate.getFullYear() === cYear && tDate.getMonth() === cMonth && tDate.getDate() === cDay;
         return tDate >= cycleStart && tDate < cycleEnd && !isToday;
       })
@@ -599,7 +599,7 @@ export default function App() {
     const reservedPaidToday = sumAmounts(
       transactions.filter(t => {
         if (t.type !== 'expense' || !isReservedPayment(t)) return false;
-        const tDate = new Date(t.date);
+        const tDate = parseLocalDateOnly(t.date);
         const isToday = tDate.getFullYear() === cYear && tDate.getMonth() === cMonth && tDate.getDate() === cDay;
         return isToday && tDate >= cycleStart && tDate < cycleEnd;
       })

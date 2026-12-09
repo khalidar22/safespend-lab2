@@ -84,7 +84,8 @@ export function todayLocalISO(): string {
  * when comparing it against local cycle/day boundaries.
  */
 export function parseLocalDateOnly(dateStr: string): Date {
-  const [y, m, d] = dateStr.split('-').map(Number);
+  // P1-12: tolerate a full ISO string too (only the date part is used).
+  const [y, m, d] = dateStr.slice(0, 10).split('-').map(Number);
   return new Date(y, (m || 1) - 1, d || 1);
 }
 

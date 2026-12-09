@@ -44,7 +44,7 @@ import {
   KidsCard
 } from '../types';
 import type { InstallmentPaymentRow, CommitmentCarriedRow } from '../utils';
-import { formatMoney, getCommitmentDueDateInCycle, payCarriedPayment, undoCarriedPayment, dismissCarriedPayment, restoreDismissedCarriedPayment, cancelInstallmentExtension, parseIso, nextInstallmentDue, formatDayMonth, parseDueDayInput, getInstallmentPaymentRows, formatDaysLate, isoDate, getCycleBounds, sumAmounts, getBnplGuardianStatus, projectBnplRatio, getZakatEstimate, computeEqualSplit, getTotalOwedToUser, buildSplitShareText, createDemoLinkedAccount, getLinkedAccountsTotal, createDemoKidsCard, todayLocalISO, isValidBackupShape, sortCommitmentsByDueProximity, resolveCommitmentPaidDate, getCommitmentCarriedRows, payCarriedCommitment, undoPaidCarriedCommitment, dismissCarriedCommitment, restoreDismissedCarriedCommitment, extendCarriedCommitment, cancelCarriedCommitmentExtension } from '../utils';
+import { parseLocalDateOnly, formatMoney, getCommitmentDueDateInCycle, payCarriedPayment, undoCarriedPayment, dismissCarriedPayment, restoreDismissedCarriedPayment, cancelInstallmentExtension, parseIso, nextInstallmentDue, formatDayMonth, parseDueDayInput, getInstallmentPaymentRows, formatDaysLate, isoDate, getCycleBounds, sumAmounts, getBnplGuardianStatus, projectBnplRatio, getZakatEstimate, computeEqualSplit, getTotalOwedToUser, buildSplitShareText, createDemoLinkedAccount, getLinkedAccountsTotal, createDemoKidsCard, todayLocalISO, isValidBackupShape, sortCommitmentsByDueProximity, resolveCommitmentPaidDate, getCommitmentCarriedRows, payCarriedCommitment, undoPaidCarriedCommitment, dismissCarriedCommitment, restoreDismissedCarriedCommitment, extendCarriedCommitment, cancelCarriedCommitmentExtension } from '../utils';
 import { CURRENCIES, getCurrency } from '../currencies';
 import { getProvidersForCurrency, getProvider } from '../bnplProviders';
 import { supabase } from '../supabaseClient';
@@ -1187,7 +1187,7 @@ export const ManagementScreens: React.FC<ManagementScreensProps> = ({
     const { cycleStart: rep_cycleStart, cycleEnd: rep_cycleEnd } = getCycleBounds(salaryDay, reportsCyclesAgo);
     const currentMonthExpenses = (transactions || []).filter(t => {
       if (t.type !== 'expense') return false;
-      const tDate = new Date(t.date);
+      const tDate = parseLocalDateOnly(t.date);
       return tDate >= rep_cycleStart && tDate < rep_cycleEnd;
     });
 
@@ -1216,7 +1216,7 @@ export const ManagementScreens: React.FC<ManagementScreensProps> = ({
     let w4Sum = 0;
 
     currentMonthExpenses.forEach(t => {
-      const dayInCycle = Math.floor((new Date(t.date).getTime() - rep_cycleStart.getTime()) / 86400000) + 1;
+      const dayInCycle = Math.floor((parseLocalDateOnly(t.date).getTime() - rep_cycleStart.getTime()) / 86400000) + 1;
       if (dayInCycle <= 7) w1Sum += t.amount;
       else if (dayInCycle <= 14) w2Sum += t.amount;
       else if (dayInCycle <= 21) w3Sum += t.amount;
