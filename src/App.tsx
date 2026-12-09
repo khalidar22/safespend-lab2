@@ -575,7 +575,24 @@ export default function App() {
       })
     );
 
-    const spentToday = spentThisMonth - spentBeforeToday;
+    // P1-02: paying a commitment (or an installment that has a payment day) records
+    // an expense dated on its due date. When that date is today, it must not be
+    // taken out of today's spending: its amount was already reserved from the
+    // salary, and paying only moves it from "reserved" to "spent". It is counted
+    // with the cycle's earlier spending instead, so today's number does not move.
+    const isReservedPayment = (t: { id: string }) =>
+      t.id.startsWith('tx-commit-')
+      || installments.some(i => !!i.dueDate && t.id.startsWith(`tx-inst-${i.id}-`));
+    const reservedPaidToday = sumAmounts(
+      transactions.filter(t => {
+        if (t.type !== 'expense' || !isReservedPayment(t)) return false;
+        const tDate = new Date(t.date);
+        const isToday = tDate.getFullYear() === cYear && tDate.getMonth() === cMonth && tDate.getDate() === cDay;
+        return isToday && tDate >= cycleStart && tDate < cycleEnd;
+      })
+    );
+
+    const spentToday = spentThisMonth - spentBeforeToday - reservedPaidToday;
 
     // 6. Freeze today's safe-to-spend ceiling ONCE per calendar day (rollover model,
     // matching real-world apps like BUDGT/Monefy/Spendersson). Only recompute it when
@@ -604,7 +621,7 @@ export default function App() {
     const divisor = freshDaysToSalary <= 0 ? 1 : freshDaysToSalary;
     // «دخل آخر»: money received counts in today's number at once (same as correcting the
     // salary): the freeze below is refreshed whenever salary + counted other income changes.
-    const leftPoolBeforeToday = userSalary + otherIncome.counted - unpaidCommitmentsSum - spentBeforeToday;
+    const leftPoolBeforeToday = userSalary + otherIncome.counted - unpaidCommitmentsSum - spentBeforeToday - reservedPaidToday;
 
     // The freeze COMMIT (writing todaysSafeAmount/lastDailyCalcDate) is decided using
     // the DEBOUNCED salary, not the live one — the live value passes through every
@@ -613,7 +630,7 @@ export default function App() {
     // would permanently lock today's ceiling to whatever digit happened to be typed
     // when this effect last ran. The debounced value only updates once typing has
     // paused, so it's never a mid-entry fragment.
-    const debouncedLeftPoolBeforeToday = debouncedSalaryForFreeze + otherIncome.counted - unpaidCommitmentsSum - spentBeforeToday;
+    const debouncedLeftPoolBeforeToday = debouncedSalaryForFreeze + otherIncome.counted - unpaidCommitmentsSum - spentBeforeToday - reservedPaidToday;
 
     // A freeze is trusted only while the salary it was computed from still matches the
     // user's current settled salary. Spending never changes userSalary, so logging an
