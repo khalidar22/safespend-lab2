@@ -102,7 +102,7 @@ const SETTINGS_KEYS = [
   'isNameCustomized', 'userSalary', 'salaryDay', 'userIncomeSource',
   'selectedPersona', 'isPremium', 'zakatFeatureEnabled', 'microThresholdPct',
   'lastResetCycleKey', 'lastSeenAlertState', 'lastDailyCalcDate',
-  'todaysSafeAmount', 'frozenWithSalary', 'frozenPlanKey', 'freezeMethodVersion',
+  'todaysSafeAmount', 'frozenWithSalary', 'frozenPlanKey', 'freezeMethodVersion', 'balanceAdjust',
 ] as const;
 
 const SETTINGS_COLLECTION = 'settings';

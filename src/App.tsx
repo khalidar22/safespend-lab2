@@ -310,6 +310,15 @@ export default function App() {
   const [frozenPlanKey, setFrozenPlanKey] = useState<string>(
     () => (hasStoredDailyAmount && typeof savedState?.frozenPlanKey === 'string' ? savedState.frozenPlanKey : '')
   );
+  // P1-05: optional «الرصيد الحالي» for starting mid-cycle. Stored as a fixed adjustment
+  // (entered balance minus what the app calculated at that moment) for ONE cycle, so
+  // later spending still reduces it and the next cycle starts from the full salary.
+  const [balanceAdjust, setBalanceAdjust] = useState<{ amount: number; cycleKey: string } | null>(
+    () => {
+      const b = savedState?.balanceAdjust;
+      return b && typeof b.amount === 'number' && typeof b.cycleKey === 'string' ? b : null;
+    }
+  );
   const FREEZE_METHOD_VERSION = 2;
   const [freezeMethodVersion, setFreezeMethodVersion] = useState<number>(
     () => (typeof savedState?.freezeMethodVersion === 'number' ? savedState.freezeMethodVersion : 0)
@@ -364,6 +373,7 @@ export default function App() {
       frozenWithSalary,
       frozenPlanKey,
       freezeMethodVersion,
+      balanceAdjust,
     };
     // C11 fix: this is the most-frequently-run save path (fires after every
     // expense/commitment/installment change), yet unlike the saveOnExit effect
@@ -401,6 +411,7 @@ export default function App() {
     frozenWithSalary,
     frozenPlanKey,
     freezeMethodVersion,
+    balanceAdjust,
   ]);
 
   // REMOVED 14 Sep 2026 — this "safety net" was the actual cause of a second
@@ -560,7 +571,9 @@ export default function App() {
     // «دخل آخر» (lab): money received besides the salary counts for this cycle,
     // from its own date (future-dated income waits for its day).
     const otherIncome = sumOtherIncomeForCycle(transactions, salaryDay);
-    const leftPool = userSalary + otherIncome.counted - unpaidCommitmentsSum - spentThisMonth;
+    // P1-05: the optional current-balance adjustment applies only to the cycle it was entered in.
+    const balanceAdj = balanceAdjust && balanceAdjust.cycleKey === getCycleKey(salaryDay) ? balanceAdjust.amount : 0;
+    const leftPool = userSalary + otherIncome.counted - unpaidCommitmentsSum - spentThisMonth + balanceAdj;
     setLeftPoolTotal(leftPool);
 
     // 5. Split spending into "before today" and "today" — freezing must be based on
@@ -621,7 +634,7 @@ export default function App() {
     const divisor = freshDaysToSalary <= 0 ? 1 : freshDaysToSalary;
     // «دخل آخر»: money received counts in today's number at once (same as correcting the
     // salary): the freeze below is refreshed whenever salary + counted other income changes.
-    const leftPoolBeforeToday = userSalary + otherIncome.counted - unpaidCommitmentsSum - spentBeforeToday - reservedPaidToday;
+    const leftPoolBeforeToday = userSalary + otherIncome.counted - unpaidCommitmentsSum - spentBeforeToday - reservedPaidToday + balanceAdj;
 
     // The freeze COMMIT (writing todaysSafeAmount/lastDailyCalcDate) is decided using
     // the DEBOUNCED salary, not the live one — the live value passes through every
@@ -630,7 +643,7 @@ export default function App() {
     // would permanently lock today's ceiling to whatever digit happened to be typed
     // when this effect last ran. The debounced value only updates once typing has
     // paused, so it's never a mid-entry fragment.
-    const debouncedLeftPoolBeforeToday = debouncedSalaryForFreeze + otherIncome.counted - unpaidCommitmentsSum - spentBeforeToday - reservedPaidToday;
+    const debouncedLeftPoolBeforeToday = debouncedSalaryForFreeze + otherIncome.counted - unpaidCommitmentsSum - spentBeforeToday - reservedPaidToday + balanceAdj;
 
     // A freeze is trusted only while the salary it was computed from still matches the
     // user's current settled salary. Spending never changes userSalary, so logging an
@@ -649,7 +662,7 @@ export default function App() {
     // including the first-time setup where salary is typed before the payday).
     // Also includes the reserved payments made today, so a ceiling frozen by an older
     // build (or tab) that did not account for them is recomputed once and healed.
-    const planKey = `${unpaidCommitmentsSum.toFixed(2)}|${divisor}|${reservedPaidToday.toFixed(2)}`;
+    const planKey = `${unpaidCommitmentsSum.toFixed(2)}|${divisor}|${reservedPaidToday.toFixed(2)}|${balanceAdj.toFixed(2)}`;
     const freezeBasisIsStale =
       lastDailyCalcDate === todayKey && (frozenWithSalary !== freezeBasis || frozenPlanKey !== planKey);
 
@@ -686,11 +699,19 @@ export default function App() {
     setTodaysDailyBaseForBreakdown(parseFloat(currentDailyBase.toFixed(2)));
     setSpentTodayForBreakdown(parseFloat(spentToday.toFixed(2)));
     setOtherIncomeForBreakdown({ counted: otherIncome.counted, upcoming: otherIncome.upcoming });
-  }, [userSalary, debouncedSalaryForFreeze, commitments, installments, goals, transactions, daysToSalary, salaryDay, lastResetCycleKey]);
+  }, [userSalary, debouncedSalaryForFreeze, commitments, installments, goals, transactions, daysToSalary, salaryDay, lastResetCycleKey, balanceAdjust]);
 
   // Helper sums for dashboard
   const upcomingSum = commitments.filter(c => !c.paid).reduce((sum, c) => sum + c.amount, 0) + sumCarriedCommitments(commitments) + sumReservedInstallments(installments);
   const paidSum = commitments.filter(c => c.paid).reduce((sum, c) => sum + c.amount, 0);
+
+  // P1-05: set (or clear with null) the optional current balance. The adjustment is the
+  // gap between the entered balance and what the app currently calculates.
+  const handleSetCurrentBalance = (value: number | null) => {
+    if (value === null) { setBalanceAdjust(null); return; }
+    const currentAdj = balanceAdjust && balanceAdjust.cycleKey === getCycleKey(salaryDay) ? balanceAdjust.amount : 0;
+    setBalanceAdjust({ amount: parseFloat((currentAdj + (value - leftPoolTotal)).toFixed(2)), cycleKey: getCycleKey(salaryDay) });
+  };
 
   // Quick Simulation Action - Add Expense
   const handleAddExpense = (
@@ -1185,6 +1206,9 @@ export default function App() {
                   goals={goals}
                   setGoals={setGoals}
                   onOpenGoals={() => setActiveScreen('goals')}
+                  hasCurrentBalance={!!balanceAdjust && balanceAdjust.cycleKey === getCycleKey(salaryDay)}
+                  remainingNow={leftPoolTotal}
+                  onSetCurrentBalance={handleSetCurrentBalance}
                   onBack={() => setActiveScreen(incomeBack)}
                 />
               )}
