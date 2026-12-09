@@ -44,7 +44,7 @@ import {
   KidsCard
 } from '../types';
 import type { InstallmentPaymentRow, CommitmentCarriedRow } from '../utils';
-import { parseLocalDateOnly, formatMoney, getCommitmentDueDateInCycle, payCarriedPayment, undoCarriedPayment, dismissCarriedPayment, restoreDismissedCarriedPayment, cancelInstallmentExtension, parseIso, nextInstallmentDue, formatDayMonth, parseDueDayInput, getInstallmentPaymentRows, formatDaysLate, isoDate, getCycleBounds, sumAmounts, getBnplGuardianStatus, projectBnplRatio, getZakatEstimate, computeEqualSplit, getTotalOwedToUser, buildSplitShareText, createDemoLinkedAccount, getLinkedAccountsTotal, createDemoKidsCard, todayLocalISO, isValidBackupShape, sortCommitmentsByDueProximity, resolveCommitmentPaidDate, getCommitmentCarriedRows, payCarriedCommitment, undoPaidCarriedCommitment, dismissCarriedCommitment, restoreDismissedCarriedCommitment, extendCarriedCommitment, cancelCarriedCommitmentExtension } from '../utils';
+import { ZAKAT_UI_ENABLED, goalDisplayTitle, parseLocalDateOnly, formatMoney, getCommitmentDueDateInCycle, payCarriedPayment, undoCarriedPayment, dismissCarriedPayment, restoreDismissedCarriedPayment, cancelInstallmentExtension, parseIso, nextInstallmentDue, formatDayMonth, parseDueDayInput, getInstallmentPaymentRows, formatDaysLate, isoDate, getCycleBounds, sumAmounts, getBnplGuardianStatus, projectBnplRatio, getZakatEstimate, computeEqualSplit, getTotalOwedToUser, buildSplitShareText, createDemoLinkedAccount, getLinkedAccountsTotal, createDemoKidsCard, todayLocalISO, isValidBackupShape, sortCommitmentsByDueProximity, resolveCommitmentPaidDate, getCommitmentCarriedRows, payCarriedCommitment, undoPaidCarriedCommitment, dismissCarriedCommitment, restoreDismissedCarriedCommitment, extendCarriedCommitment, cancelCarriedCommitmentExtension } from '../utils';
 import { CURRENCIES, getCurrency } from '../currencies';
 import { getProvidersForCurrency, getProvider } from '../bnplProviders';
 import { supabase } from '../supabaseClient';
@@ -1164,8 +1164,8 @@ export const ManagementScreens: React.FC<ManagementScreensProps> = ({
   // Start editing an existing goal
   const handleStartEditGoal = (g: FinancialGoal) => {
     setEditingGoalId(g.id);
-    setGoalTitleAr(g.titleAr);
-    setGoalTitleEn(g.titleEn);
+    setGoalTitleAr(goalDisplayTitle(g, true));
+    setGoalTitleEn(goalDisplayTitle(g, false));
     setGoalTarget(g.target);
     setGoalTargetError(null);
     setShowAddGoal(true);
@@ -2732,7 +2732,7 @@ export const ManagementScreens: React.FC<ManagementScreensProps> = ({
             Opt-in only (zakatFeatureEnabled, off by default, see Settings) — never
             surfaced unprompted, so non-Muslim or uninterested users never see it. */}
         {(() => {
-          if (!zakatFeatureEnabled) return null;
+          if (!ZAKAT_UI_ENABLED || !zakatFeatureEnabled) return null;
           const zakat = getZakatEstimate(goals, currency);
           const hasZakatGoal = goals.some(g => g.id === 'zakat-box');
           if (!zakat.eligible && !hasZakatGoal) return null;
@@ -2797,7 +2797,7 @@ export const ManagementScreens: React.FC<ManagementScreensProps> = ({
               <div key={g.id} className="bg-[#051613] border border-emerald-950 rounded-2xl p-4 shadow-sm">
                 <div className="flex justify-between items-start mb-2">
                   <div>
-                    <h4 className="text-xs font-bold text-slate-100">{isAr ? g.titleAr : g.titleEn}</h4>
+                    <h4 className="text-xs font-bold text-slate-100">{goalDisplayTitle(g, isAr)}</h4>
                     <span className="text-[9px] text-slate-400">
                       {isAr ? `المستهدف: ${formatMoney(g.target, lang, currency)}` : `Target cap: ${formatMoney(g.target, lang, currency)}`}
                     </span>
@@ -2852,8 +2852,8 @@ export const ManagementScreens: React.FC<ManagementScreensProps> = ({
                         const todayStr = todayLocalISO();
                         const newTx = {
                           id: `tx-saving-${Date.now()}`,
-                          titleAr: `ادخار لـ ${g.titleAr}`,
-                          titleEn: `Savings for ${g.titleEn}`,
+                          titleAr: `ادخار لـ ${goalDisplayTitle(g, true)}`,
+                          titleEn: `Savings for ${goalDisplayTitle(g, false)}`,
                           categoryAr: 'ادخار أهداف',
                           categoryEn: 'Saving Goals',
                           amount: val,
@@ -2887,8 +2887,8 @@ export const ManagementScreens: React.FC<ManagementScreensProps> = ({
                         //    linked to the goal so deleting that income gives the amount back to the goal.
                         const wTx = {
                           id: `oi-goal-${Date.now()}-${Math.floor(Math.random() * 1e6)}`,
-                          titleAr: `سحب من هدف: ${g.titleAr}`,
-                          titleEn: `Withdrawal from goal: ${g.titleEn}`,
+                          titleAr: `سحب من هدف: ${goalDisplayTitle(g, true)}`,
+                          titleEn: `Withdrawal from goal: ${goalDisplayTitle(g, false)}`,
                           categoryAr: 'ادخار',
                           categoryEn: 'Savings',
                           amount: val,
@@ -3033,7 +3033,7 @@ export const ManagementScreens: React.FC<ManagementScreensProps> = ({
                     onClick={() => handleTransferBalance(g.id)}
                     className="py-2 px-3 bg-[#020d0a] border border-emerald-950 hover:border-amber-500/40 text-slate-200 text-xs font-bold rounded-xl text-right transition-all"
                   >
-                    {isAr ? g.titleAr : g.titleEn}
+                    {goalDisplayTitle(g, isAr)}
                   </button>
                 ))}
               </div>
@@ -3525,6 +3525,7 @@ export const ManagementScreens: React.FC<ManagementScreensProps> = ({
               whoever wants them, with a plain-language explanation so users
               unfamiliar with the term aren't left confused — never surfaced
               unprompted elsewhere in the app. */}
+          {ZAKAT_UI_ENABLED && (
           <div className="bg-[#051613] rounded-2xl border border-emerald-950 p-4 flex flex-col gap-3 text-xs">
             <h4 className="text-[10px] text-emerald-400 font-bold uppercase tracking-wider">{isAr ? "أدوات اختيارية" : "Optional Tools"}</h4>
             <div className="flex justify-between items-center">
@@ -3544,6 +3545,7 @@ export const ManagementScreens: React.FC<ManagementScreensProps> = ({
               </button>
             </div>
           </div>
+          )}
 
           {/* LAB2: sync card hidden while SYNC_ENABLED is false. */}
           {SYNC_ENABLED && (<>
@@ -4170,6 +4172,7 @@ export const ManagementScreens: React.FC<ManagementScreensProps> = ({
             </div>
           </div>
 
+          {ZAKAT_UI_ENABLED && (
           <div className="flex items-start gap-2.5">
             <div className="w-5 h-5 rounded-full bg-amber-500/20 flex items-center justify-center text-amber-500 shrink-0">
               <Check size={12} className="stroke-[3]" />
@@ -4179,6 +4182,7 @@ export const ManagementScreens: React.FC<ManagementScreensProps> = ({
               <p className="text-[10px] text-slate-400 mt-0.5">{isAr ? "لمن يفعّل حاسبة الزكاة الاختيارية من الإعدادات — تقرير سنوي قابل للتصدير." : "For users who enable the optional Zakat calculator in Settings — an exportable annual report."}</p>
             </div>
           </div>
+          )}
         </div>
 
         {/* Plan tiers, or active-subscription panel */}

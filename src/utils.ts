@@ -732,6 +732,17 @@ export function projectBnplRatio(
 // ignores debts owed, which a Sharia-accurate calculation requires.
 // ─────────────────────────────────────────────────────────────────────────
 
+// Zakat is hidden from the app for now (P1-11 decision): flip to true to bring the
+// settings toggle, goals card, annual-report export and the Zakat Box name back.
+export const ZAKAT_UI_ENABLED = false;
+
+// While Zakat is hidden, a goal created earlier as the Zakat Box shows a neutral name
+// (the saved data and its balance are untouched).
+export function goalDisplayTitle(g: { id: string; titleAr: string; titleEn: string }, isAr: boolean): string {
+  if (g.id === 'zakat-box' && !ZAKAT_UI_ENABLED) return isAr ? 'صندوق ادخار' : 'Savings Box';
+  return isAr ? g.titleAr : g.titleEn;
+}
+
 const ZAKAT_NISAB_BY_CURRENCY: Record<string, number> = {
   SAR: 17400, USD: 4650, EUR: 4300, GBP: 3700, AED: 17100, EGP: 145000,
 };
