@@ -944,6 +944,8 @@ export default function App() {
         Lab2 — نسخة الإصلاحات، ليست التطبيق الرئيسي
         <span className="mx-1.5 opacity-60">·</span>
         <span dir="ltr">Lab2 — fixes copy, not the main app</span>
+        <span className="mx-1.5 opacity-60">·</span>
+        <span data-testid="lab2-build">إصدار <span dir="ltr" className="font-mono">{__LAB2_BUILD__}</span></span>
       </div>
 
       {/* Primary Simulator Presentation Stage */}

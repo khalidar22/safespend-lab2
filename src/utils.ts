@@ -543,12 +543,14 @@ export function resolveCommitmentPaidDate(dueDate: string, salaryDay: number): s
  * not by "today's" salary cycle. This ensures historical expenses stay in their correct
  * month even if entered days/weeks later.
  */
-export function computeLiveSpent(boxes: SavingBox[], transactions: Transaction[], salaryDay: number): SavingBox[] {
-  // Group expenses by their ACTUAL salary cycle (using each transaction's own date)
+export function computeLiveSpent(boxes: SavingBox[], transactions: Transaction[], salaryDay: number, cyclesAgo: number = 0): SavingBox[] {
+  // P1-04: count only expenses inside the CURRENT salary cycle (or `cyclesAgo`
+  // cycles back). The old check compared each expense with its OWN cycle, which
+  // is always true, so every expense ever recorded kept adding up in its
+  // category month after month and never started again from 0.
+  const { cycleStart, cycleEnd } = getCycleBounds(salaryDay, cyclesAgo);
   const cycleExpenses = transactions.filter(t => {
     if (t.type !== 'expense') return false;
-    // Use this expense's OWN date to determine its cycle
-    const { cycleStart, cycleEnd } = getCycleBounds(salaryDay, 0, t.date);
     const d = parseLocalDateOnly(t.date);
     return d >= cycleStart && d < cycleEnd;
   });
