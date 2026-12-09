@@ -52,7 +52,13 @@ export function loadAppState(): any | null {
 // C11 fix (carried over from App.tsx): a full localStorage (QuotaExceededError
 // after years of transaction history, or a private-browsing quota of 0) used
 // to throw here uncaught and crash the whole app on the next user action.
+// P2-04: set while "delete all data" is wiping storage, so the auto-save can't write the emptied
+// state back (or any state) before the page reloads.
+let savesBlocked = false;
+export function blockSavesForReset(): void { savesBlocked = true; }
+
 export function saveAppState(state: Record<string, unknown>): void {
+  if (savesBlocked) return;
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
   } catch (e) {

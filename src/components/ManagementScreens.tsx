@@ -4106,11 +4106,13 @@ export const ManagementScreens: React.FC<ManagementScreensProps> = ({
                       <>
                         <p>سيتم حذف <strong className="text-rose-300">كل بياناتك</strong> نهائياً من هذا الجهاز — المعاملات، الفئات، الالتزامات، الأقساط، الأهداف، الراتب، وكل الإعدادات — والعودة لشاشة البداية كأنك تفتح التطبيق لأول مرة.</p>
                         <p>هذا الإجراء <strong className="text-rose-300">لا يمكن التراجع عنه</strong>. إن أردت الاحتفاظ بنسخة، اضغط "تصدير البيانات" أولاً قبل المتابعة.</p>
+                        <p>وتُحذف أيضاً أي نسخ احتياطية مؤقتة محفوظة داخل التطبيق على هذا الجهاز (مثل نسخة «التراجع عن الاستيراد»). أما الملفات التي صدّرتها وحفظتها بنفسك فلا تُمس.</p>
                       </>
                     ) : (
                       <>
                         <p>This permanently deletes <strong className="text-rose-300">all your data</strong> on this device — transactions, categories, commitments, installments, goals, salary, and every setting — and returns you to the start screen as if opening the app for the first time.</p>
                         <p>This action <strong className="text-rose-300">cannot be undone</strong>. If you want to keep a copy, tap "Export Data" first before continuing.</p>
+                        <p>Any temporary backup copies kept inside the app on this device (such as the "undo import" copy) are deleted too. Files you exported and saved yourself are not touched.</p>
                       </>
                     )}
                   </div>

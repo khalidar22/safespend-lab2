@@ -62,8 +62,8 @@ import {
   INITIAL_FAMILY_MEMBERS
 } from './mockData';
 import { formatMoney, computeLiveSpent, getCycleBounds, sumAmounts, todayLocalISO , rollInstallmentToCycle, rollCommitmentToCycle, getCycleKey, sumCarriedCommitments, sumReservedInstallments, sumOtherIncomeForCycle, parseLocalDateOnly } from './utils';
-import { loadAppState, saveAppState, saveConflictBackup } from './storage';
-import { KEY_APP_STATE, KEY_DEMO_NOTICE_SEEN, KEY_TOUR_SEEN } from './storageKeys';
+import { loadAppState, saveAppState, saveConflictBackup, blockSavesForReset } from './storage';
+import { KEY_APP_STATE, KEY_DEMO_NOTICE_SEEN, KEY_TOUR_SEEN, ALL_LAB_KEYS } from './storageKeys';
 import { supabase } from './supabaseClient';
 import { syncCycle } from './syncRecords';
 
@@ -821,44 +821,14 @@ export default function App() {
   // reappears on the next load. Standard, expected behavior for a "Reset /
   // Delete all data" action in any consumer app (Settings > Privacy).
   const handleFactoryReset = () => {
-    setTransactions([]);
-    setSavingBoxes([
-      { id: 'box-1', titleEn: 'Food & Cafes', titleAr: 'المطاعم والمقاهي', limit: 0, spent: 0, color: '#10b981', icon: 'coffee' },
-      { id: 'box-2', titleEn: 'Gas & Transit', titleAr: 'المواصلات والبنزين', limit: 0, spent: 0, color: '#f59e0b', icon: 'car' },
-      { id: 'box-3', titleEn: 'Housing & Rent', titleAr: 'السكن والمرافق', limit: 0, spent: 0, color: '#3b82f6', icon: 'home' },
-      { id: 'box-4', titleEn: 'Health & Sports', titleAr: 'الصحة والرياضة', limit: 0, spent: 0, color: '#f43f5e', icon: 'sliders' }
-    ]);
-    setCommitments([]);
-    setInstallments([]);
-    setFamilyMembers([]);
-    setGoals([]);
-    setBillSplits([]);
-    setLinkedBankAccounts([]);
-    setKidsCards([]);
-    setUserName('');
-    setUserEmail('email@example.com');
-    setIsNameCustomized(false);
-    setUserSalary(0);
-    setSalaryDay(25);
-    setUserIncomeSource('');
-    setIsPremium(false);
-    setZakatFeatureEnabled(false);
-    setMicroThresholdPct(3);
-    setLastSeenAlertState('');
-    setLastDailyCalcDate('');
-    setTodaysSafeAmount(0);
-    setFrozenWithSalary(0);
-    setFrozenPlanKey('');
-    setFreezeMethodVersion(0);
-    setLastResetCycleKey('');
-    setShowBalances(true);
-    setCurrency('SAR');
-    try {
-      localStorage.removeItem(KEY_APP_STATE);
-    } catch {
-      // ignore — worst case the old data reloads once more on next launch
+    // P2-04: wipe EVERY key the app writes (not just the main state: also the undo copy, the
+    // conflict copy, sync snapshots, last-backup, tour/welcome flags), stop the auto-save from
+    // writing anything back, then reload so the app starts exactly like a new device.
+    blockSavesForReset();
+    for (const k of ALL_LAB_KEYS) {
+      try { localStorage.removeItem(k); } catch { /* ignore */ }
     }
-    setActiveScreen('splash');
+    window.location.reload();
   };
 
   // Directory of the 19 poster screens for side-navigation click

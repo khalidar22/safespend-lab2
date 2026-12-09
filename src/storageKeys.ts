@@ -17,3 +17,9 @@ export const KEY_SUPABASE_AUTH = 'safespend-lab2-supabase-auth';
 export const KEY_LAST_BACKUP = 'safespend-lab2-last-backup-v1';
 export const KEY_BACKUP_SNOOZE = 'safespend-lab2-backup-snooze-v1';
 export const KEY_UNDO_IMPORT = 'safespend-lab2-undo-import-v1';
+
+/** Every key this app writes. Factory reset clears all of them (P2-04). */
+export const ALL_LAB_KEYS = [
+  KEY_APP_STATE, KEY_CONFLICT_BACKUP, KEY_SYNC_META, KEY_RECORDS_SNAPSHOT, KEY_RECORDS_CURSOR,
+  KEY_DEMO_NOTICE_SEEN, KEY_TOUR_SEEN, KEY_SUPABASE_AUTH, KEY_LAST_BACKUP, KEY_BACKUP_SNOOZE, KEY_UNDO_IMPORT,
+];
