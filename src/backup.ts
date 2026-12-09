@@ -75,11 +75,18 @@ export function shouldShowBackupReminder(hasData: boolean, now: Date = new Date(
 export function saveUndoCopy(stateText: string): void {
   try { localStorage.setItem(KEY_UNDO_IMPORT, JSON.stringify({ at: new Date().toISOString(), state: stateText })); } catch { /* ignore */ }
 }
-export function loadUndoCopy(): { at: string; state: any } | null {
+export const UNDO_IMPORT_HOURS = 24;
+/** The undo copy lives 24 hours; an older one is deleted and not offered. */
+export function loadUndoCopy(now: Date = new Date()): { at: string; state: any } | null {
   try {
     const raw = localStorage.getItem(KEY_UNDO_IMPORT);
     if (!raw) return null;
     const o = JSON.parse(raw);
+    const age = now.getTime() - new Date(o.at).getTime();
+    if (!Number.isFinite(age) || age < 0 || age > UNDO_IMPORT_HOURS * 60 * 60 * 1000) {
+      localStorage.removeItem(KEY_UNDO_IMPORT);
+      return null;
+    }
     return { at: o.at, state: JSON.parse(o.state) };
   } catch { return null; }
 }

@@ -3962,7 +3962,13 @@ export const ManagementScreens: React.FC<ManagementScreensProps> = ({
                       onClick={() => { onImportState(undo.state); clearUndoCopy(); setBackupTick(t => t + 1); }}
                       className="py-2 px-3 bg-[#030d0a] border border-amber-500/40 text-amber-300 font-bold rounded-xl text-center hover:bg-amber-950/20"
                     >
-                      {isAr ? 'تراجع عن آخر استيراد (استرجاع بياناتك السابقة)' : 'Undo last import (restore your previous data)'}
+                      {(() => {
+                        const at = new Date(undo.at);
+                        const hm = `${String(at.getHours()).padStart(2, '0')}:${String(at.getMinutes()).padStart(2, '0')}`;
+                        const sameDay = at.toDateString() === new Date().toDateString();
+                        const when = sameDay ? (isAr ? `اليوم ${hm}` : `today ${hm}`) : (isAr ? `أمس ${hm}` : `yesterday ${hm}`);
+                        return isAr ? `تراجع عن استيراد ${when} (استرجاع بياناتك قبله)` : `Undo the import of ${when} (restore your data from before it)`;
+                      })()}
                     </button>
                   )}
                 </>
