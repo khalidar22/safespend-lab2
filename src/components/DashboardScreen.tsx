@@ -133,24 +133,37 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
   // الإنذار الفعلي الوحيد: تجاوز الحد. ما دون 100% فالمستخدم داخل حدوده.
   const isOverLimit = leakRatio > 1.0;
   // إشارة بصرية هادئة عند الاقتراب — لا تُصنَّف كإنذار ولا تغيّر النص أو الأيقونة
-  const isNearLimit = !isOverLimit && leakRatio >= 0.90;
+  // P1-07: a category with spending but NO limit can never be "over" or "within" its limit,
+  // so it must not be reported as «ممتاز». Show it with an invitation to set a limit.
+  const unlimitedBox = liveSavingBoxes
+    .filter(b => !(b.limit > 0) && b.spent > 0)
+    .reduce<typeof liveSavingBoxes[number] | null>((prev, cur) => (!prev || cur.spent > prev.spent ? cur : prev), null);
+  const noLimitMode = !isOverLimit && !!unlimitedBox;
+  const isNearLimit = (!isOverLimit && leakRatio >= 0.90) || noLimitMode;
 
-  const leakPercent = highestBox && highestBox.limit > 0
+  const leakPercent = noLimitMode
+    ? (isAr ? "بلا حد" : "No limit")
+    : highestBox && highestBox.limit > 0
     ? `${Math.round(leakRatio * 100)}%`
     : "0%";
 
-  const leakCategoryAr = isOverLimit && highestBox ? highestBox.titleAr : "الوضع المالي ممتاز";
-  const leakCategoryEn = isOverLimit && highestBox ? highestBox.titleEn : "Perfect Financial Status";
+  const unlimitedAmt = unlimitedBox ? (showBalances ? formatMoney(unlimitedBox.spent, lang, currency) : '•••') : '';
+  const leakCategoryAr = isOverLimit && highestBox ? highestBox.titleAr : noLimitMode && unlimitedBox ? unlimitedBox.titleAr : "الوضع المالي ممتاز";
+  const leakCategoryEn = isOverLimit && highestBox ? highestBox.titleEn : noLimitMode && unlimitedBox ? unlimitedBox.titleEn : "Perfect Financial Status";
 
-  const leakLabelAr = isOverLimit ? "تجاوزت الميزانية!" : "إنفاقك ضمن الحدود";
-  const leakLabelEn = isOverLimit ? "Budget Exceeded!" : "Spending Within Limits";
+  const leakLabelAr = isOverLimit ? "تجاوزت الميزانية!" : noLimitMode ? "حدّد حداً شهرياً لهذه الفئة" : "إنفاقك ضمن الحدود";
+  const leakLabelEn = isOverLimit ? "Budget Exceeded!" : noLimitMode ? "Set a monthly limit for this category" : "Spending Within Limits";
 
   const subTextAr = isOverLimit
     ? "تجاوزت الحد المسموح به لهذا البند."
+    : noLimitMode
+    ? `${unlimitedAmt} (بلا حد) — اضغط لتحديد حد`
     : "لا توجد فئة تجاوزت حدها الشهري.";
 
   const subTextEn = isOverLimit
     ? "You have exceeded the designated limit."
+    : noLimitMode
+    ? `${unlimitedAmt} (no limit) — tap to set one`
     : "No category has passed its monthly limit.";
 
   // M5 fix: the "available today" balance calculation (App.tsx) and the other
@@ -568,7 +581,7 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
       <button
         type="button"
         id="tour-leak-alert"
-        onClick={() => onNavigate('leakage')}
+        onClick={() => onNavigate(noLimitMode ? 'boxes' : 'leakage')}
         aria-label={isAr ? `${leakLabelAr}، ${leakCategoryAr}، اضغط لعرض التفاصيل` : `${leakLabelEn}, ${leakCategoryEn}, tap for details`}
         className="p-4 w-full text-start block"
       >
@@ -672,7 +685,7 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
                     {isAr ? box.titleAr : box.titleEn}
                   </span>
                   <span className="text-[9px] text-slate-400">
-                    {rawPct}%
+                    {box.limit > 0 ? `${rawPct}%` : (isAr ? 'بلا حد' : 'No limit')}
                   </span>
                 </div>
 
@@ -701,7 +714,9 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
                     className="text-slate-400 font-bold font-mono min-w-0 truncate shrink-0"
                     title={showBalances ? formatMoney(box.limit, lang, currency) : undefined}
                   >
-                    {isAr ? "من" : "of"} {showBalances ? formatMoney(box.limit, lang, currency) : '•••'}
+                    {box.limit > 0
+                      ? <>{isAr ? "من" : "of"} {showBalances ? formatMoney(box.limit, lang, currency) : '•••'}</>
+                      : (isAr ? "(بلا حد)" : "(no limit)")}
                   </span>
                 </div>
               </button>
