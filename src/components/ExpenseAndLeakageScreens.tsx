@@ -194,6 +194,8 @@ export const ExpenseAndLeakageScreens: React.FC<ExpenseAndLeakageScreensProps> =
   // existing category — see the save handler below for why duplicate names
   // are a real financial-data bug, not just a cosmetic annoyance.
   const [newBoxNameError, setNewBoxNameError] = useState<string>('');
+  // P1-14: visible reason when the limit text can't be saved (it used to fail silently)
+  const [newBoxLimitError, setNewBoxLimitError] = useState<string>('');
   const [editingBoxId, setEditingBoxId] = useState<string | null>(null);
   const [boxToDelete, setBoxToDelete] = useState<SavingBox | null>(null);
 
@@ -484,7 +486,7 @@ export const ExpenseAndLeakageScreens: React.FC<ExpenseAndLeakageScreensProps> =
                   setNewBoxLimit(box.limit > 0 ? String(box.limit) : '');
                   setNewBoxIcon(box.icon);
                   setIconSearch('');
-                  setNewBoxNameError('');
+                  setNewBoxNameError(''); setNewBoxLimitError('');
                   setShowAddBoxPopup(true);
                 }}
                 className="bg-[#051613] border border-emerald-950/60 rounded-2xl p-4 flex flex-col shadow-sm transition-all cursor-pointer"
@@ -514,7 +516,7 @@ export const ExpenseAndLeakageScreens: React.FC<ExpenseAndLeakageScreensProps> =
                       className="text-[10px] px-2 py-0.5 rounded-full font-mono font-bold"
                       style={{ backgroundColor: `${box.color}20`, color: box.color }}
                     >
-                      {pct}% {isAr ? "مستهلك" : "spent"}
+                      {box.limit > 0 ? <>{pct}% {isAr ? "مستهلك" : "spent"}</> : (isAr ? "بلا حد" : "No limit")}
                     </span>
                     <button
                       type="button"
@@ -526,7 +528,7 @@ export const ExpenseAndLeakageScreens: React.FC<ExpenseAndLeakageScreensProps> =
                         setNewBoxLimit(box.limit > 0 ? String(box.limit) : '');
                         setNewBoxIcon(box.icon);
                         setIconSearch('');
-                        setNewBoxNameError('');
+                        setNewBoxNameError(''); setNewBoxLimitError('');
                         setShowAddBoxPopup(true);
                       }}
                       className="p-1 rounded-lg text-slate-500 hover:text-emerald-400 hover:bg-emerald-500/10 transition-all"
@@ -564,14 +566,14 @@ export const ExpenseAndLeakageScreens: React.FC<ExpenseAndLeakageScreensProps> =
                 <div className="flex justify-between items-center mt-3 text-[11px] border-t border-emerald-950/40 pt-2">
                   <div>
                     <span className="text-slate-400">{isAr ? "المنفق:" : "Spent:"} </span>
-                    <span className="font-bold text-slate-200" style={{ color: box.spent > box.limit ? '#f43f5e' : undefined }}>
+                    <span className="font-bold text-slate-200" style={{ color: box.limit > 0 && box.spent > box.limit ? '#f43f5e' : undefined }}>
                       {showBalances ? formatMoney(box.spent, lang, currency) : '•••'}
                     </span>
                   </div>
                   <div>
                     <span className="text-slate-400">{isAr ? "الحد الأقصى:" : "Limit:"} </span>
                     <span className="font-bold text-emerald-400">
-                      {showBalances ? formatMoney(box.limit, lang, currency) : '•••'}
+                      {box.limit > 0 ? (showBalances ? formatMoney(box.limit, lang, currency) : '•••') : (isAr ? "بلا حد" : "No limit")}
                     </span>
                   </div>
                 </div>
@@ -590,7 +592,7 @@ export const ExpenseAndLeakageScreens: React.FC<ExpenseAndLeakageScreensProps> =
             setNewBoxLimit('');
             setNewBoxIcon('🛒');
             setIconSearch('');
-            setNewBoxNameError('');
+            setNewBoxNameError(''); setNewBoxLimitError('');
             setShowAddBoxPopup(true);
           }}
           className="mt-4 py-3.5 w-full bg-emerald-500 hover:bg-emerald-400 text-[#030d0a] text-xs font-bold rounded-2xl shadow-md transition-all flex items-center justify-center gap-1.5"
@@ -668,11 +670,17 @@ export const ExpenseAndLeakageScreens: React.FC<ExpenseAndLeakageScreensProps> =
                     type="text"
                     inputMode="decimal"
                     value={newBoxLimit}
-                    onChange={(e) => setNewBoxLimit(e.target.value)}
+                    onChange={(e) => { setNewBoxLimit(e.target.value); setNewBoxLimitError(''); }}
                     placeholder="e.g. 1500"
+                    data-testid="box-limit-input"
                     className="w-full px-3 py-2 bg-[#020d0a] border border-emerald-950 rounded-xl text-xs text-white focus:outline-none focus:border-emerald-500"
-                    required
                   />
+                  <p className="text-[9px] text-slate-500 mt-1">
+                    {isAr ? "اكتب 0 أو اتركه فارغاً إن لم تريد حداً لهذه الفئة (بلا حد)." : "Enter 0 or leave empty for no limit on this category."}
+                  </p>
+                  {newBoxLimitError && (
+                    <p className="text-[10px] text-rose-400 font-bold mt-1" role="alert" data-testid="box-limit-error">{newBoxLimitError}</p>
+                  )}
                 </div>
 
                 <div>
@@ -749,8 +757,21 @@ export const ExpenseAndLeakageScreens: React.FC<ExpenseAndLeakageScreensProps> =
                 <button
                   type="button"
                   onClick={() => {
-                    const parsedLimit = parseAmountInput(newBoxLimit);
-                    if ((!newBoxTitleAr && !newBoxTitleEn) || !parsedLimit.ok) return;
+                    if (!newBoxTitleAr && !newBoxTitleEn) {
+                      setNewBoxNameError(isAr ? "اكتب اسم الفئة." : "Enter a category name.");
+                      return;
+                    }
+                    // P1-14: a limit of 0 (or an empty field) means «بلا حد»; only text that is
+                    // not a number is rejected, and now with a visible message.
+                    const limitText = newBoxLimit.replace(/[\s,٬،]/g, '');
+                    const parsedLimit = /^[0٠۰]*([.٫][0٠۰]*)?$/.test(limitText) ? { ok: true as const, value: 0 } : parseAmountInput(newBoxLimit);
+                    if (!parsedLimit.ok) {
+                      setNewBoxLimitError((parsedLimit as { reason?: string }).reason === 'too_big'
+                        ? (isAr ? "الحد كبير جداً، تأكد من الأرقام." : "The limit is too large, check the digits.")
+                        : (isAr ? "اكتب الحد أرقاماً فقط، أو 0 لفئة بلا حد." : "Enter the limit as a number, or 0 for no limit."));
+                      return;
+                    }
+                    setNewBoxLimitError('');
                     const limitNum = parsedLimit.value;
 
                     const colors = ['#10b981', '#f59e0b', '#3b82f6', '#f43f5e', '#8b5cf6', '#ec4899', '#6366f1'];
@@ -776,7 +797,7 @@ export const ExpenseAndLeakageScreens: React.FC<ExpenseAndLeakageScreensProps> =
                         : "A category with this name already exists — choose a different name.");
                       return;
                     }
-                    setNewBoxNameError('');
+                    setNewBoxNameError(''); setNewBoxLimitError('');
 
                     if (editingBoxId) {
                       // وضع التعديل: نحدّث الاسم والحد والأيقونة فقط
@@ -806,7 +827,7 @@ export const ExpenseAndLeakageScreens: React.FC<ExpenseAndLeakageScreensProps> =
                     setNewBoxLimit('');
                     setNewBoxIcon('🛒');
                     setIconSearch('');
-                    setNewBoxNameError('');
+                    setNewBoxNameError(''); setNewBoxLimitError('');
                     setShowAddBoxPopup(false);
                   }}
                   className="py-2 px-3 bg-emerald-500 hover:bg-emerald-400 text-[#030d0a] font-bold rounded-xl text-center cursor-pointer text-xs"
@@ -819,7 +840,7 @@ export const ExpenseAndLeakageScreens: React.FC<ExpenseAndLeakageScreensProps> =
                   type="button"
                   onClick={() => {
                     setEditingBoxId(null);
-                    setNewBoxNameError('');
+                    setNewBoxNameError(''); setNewBoxLimitError('');
                     setShowAddBoxPopup(false);
                   }}
                   className="py-2 px-3 bg-[#020d0a] border border-emerald-950 text-slate-400 font-bold rounded-xl text-center cursor-pointer text-xs"
