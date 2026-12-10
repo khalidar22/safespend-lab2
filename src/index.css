@@ -27,7 +27,14 @@ body {
   font-family: var(--font-sans);
   background-color: #030807;
   overflow-x: hidden;
-  touch-action: pan-y;
+  touch-action: pan-x pan-y pinch-zoom;
+}
+
+/* Keep form fields at 16px on phones so iOS does not zoom on focus (pinch zoom is allowed). */
+@media (max-width: 768px) {
+  input, textarea, select {
+    font-size: 16px !important;
+  }
 }
 
 ::-webkit-scrollbar {

@@ -477,6 +477,9 @@ export default function App() {
   // localStorage key) with no corresponding benefit — do not re-add it.
 
   const isAr = lang === 'ar';
+  useEffect(() => {
+    document.documentElement.lang = lang;
+  }, [lang]);
 
   // Dynamically calculate daysToSalary based on current day and salaryDay
   useEffect(() => {

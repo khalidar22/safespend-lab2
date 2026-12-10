@@ -3173,7 +3173,7 @@ export const ManagementScreens: React.FC<ManagementScreensProps> = ({
                   value={row.amount}
                   onChange={e => updateSplitRow(row.id, { amount: e.target.value === '' ? '' : Number(e.target.value) })}
                   placeholder={isAr ? "المبلغ" : "Amount"}
-                  className="bg-[#030d0a] border border-emerald-950 px-3 py-2 text-xs rounded-xl text-white w-24"
+                  className="bg-[#030d0a] border border-emerald-950 px-3 py-2 text-xs rounded-xl text-white w-28"
                   min={0}
                 />
                 {splitRows.length > 1 && (
