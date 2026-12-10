@@ -3438,11 +3438,13 @@ export const ManagementScreens: React.FC<ManagementScreensProps> = ({
           <div className="bg-[#051613] rounded-2xl border border-emerald-950 p-4.5 flex flex-col items-center gap-4 text-xs shadow-md">
             <div className="relative">
               <div className="w-16 h-16 rounded-full bg-gradient-to-br from-emerald-500 to-teal-700 flex items-center justify-center font-bold text-lg text-white border-2 border-emerald-400/30 shadow-lg shadow-emerald-500/10">
-                {tempUserName ? tempUserName.slice(0, 2).toUpperCase() : 'JD'}
+                {tempUserName ? Array.from(tempUserName).slice(0, 2).join('').toUpperCase() : <User size={28} aria-hidden="true" />}
               </div>
-              <div className="absolute -bottom-1 -right-1 bg-emerald-500 text-[#030d0a] p-1.5 rounded-full shadow-md border border-[#030d0a]">
-                <User size={11} className="stroke-[2.5]" />
-              </div>
+              {tempUserName && (
+                <div className="absolute -bottom-1 -right-1 bg-emerald-500 text-[#030d0a] p-1.5 rounded-full shadow-md border border-[#030d0a]">
+                  <User size={11} className="stroke-[2.5]" />
+                </div>
+              )}
             </div>
 
             <div className="w-full flex flex-col gap-3.5">

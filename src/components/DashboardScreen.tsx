@@ -17,7 +17,8 @@ import {
   Plus,
   AlertTriangle,
   Flame,
-  Sparkles
+  Sparkles,
+  User
 } from 'lucide-react';
 import { Transaction, SavingBox, Commitment, FamilyMember, AppLanguage, Installment } from '../types';
 import { parseLocalDateOnly, formatMoney, getCommitmentDueDateInCycle, computeLiveSpent, sumAmounts, getCommitmentsAdvice, sortCommitmentsByDueProximity, getDueReminders, getInstallmentPaymentRows, formatDaysLate, getCommitmentCarriedRows } from '../utils';
@@ -196,14 +197,14 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
         <div className="flex justify-between items-center">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-full bg-gradient-to-br from-emerald-500 to-teal-700 flex items-center justify-center font-bold text-white border border-emerald-400/20 shadow-md">
-              {userName ? userName.slice(0, 2).toUpperCase() : 'JD'}
+              {userName ? Array.from(userName).slice(0, 2).join('').toUpperCase() : <User size={20} aria-hidden="true" />}
             </div>
             <div>
               <div className="text-xs text-emerald-500/70 font-medium">
                 {userName ? (isAr ? 'مرحباً،' : 'Welcome back,') : (isAr ? 'أهلاً بك في' : 'Welcome to')}
               </div>
               <h2 className="text-base font-bold text-slate-100 tracking-tight leading-tight">
-                {userName || 'SafeSpend'}
+                {userName || (isAr ? 'الصرف الآمن' : 'SafeSpend')}
               </h2>
             </div>
           </div>
@@ -500,7 +501,7 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
 
             <div className="mt-4 text-xs text-slate-300 flex items-center justify-center gap-1.5">
               <span className="inline-block w-2 h-2 rounded-full bg-emerald-500"></span>
-              {isAr ? "إنفق بأمان حتى نهاية اليوم" : "Spend safely until midnight"}
+              {isAr ? "أنفِق بأمان حتى نهاية اليوم" : "Spend safely until midnight"}
             </div>
             </div>
 

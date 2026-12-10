@@ -1099,7 +1099,7 @@ export default function App() {
                     onClick={dismissWelcomeDemoNotice}
                     className="py-2.5 w-full bg-emerald-500 hover:bg-emerald-400 text-[#030d0a] text-xs font-bold rounded-xl transition-all"
                   >
-                    {isAr ? "فهمت، إبدأ" : "Got it, continue"}
+                    {isAr ? "فهمت، ابدأ" : "Got it, continue"}
                   </button>
                 </div>
               </div>
