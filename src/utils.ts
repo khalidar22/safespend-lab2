@@ -199,13 +199,21 @@ export function formatDayMonth(d: Date, lang: AppLanguage): string {
     : `${EN_MONTHS_SHORT[d.getMonth()]} ${d.getDate()}`;
 }
 
+/** Converts digits of ANY writing system (Arabic-Indic, Persian/Urdu, Devanagari, Bengali, Thai, Tamil, ...) to ASCII 0-9. */
+export function toAsciiDigits(raw: string): string {
+  return String(raw).replace(/\p{Nd}/gu, ch => {
+    const cp = ch.codePointAt(0)!;
+    if (cp >= 0x30 && cp <= 0x39) return ch;
+    let start = cp;
+    while (start > 0 && /\p{Nd}/u.test(String.fromCodePoint(start - 1))) start--;
+    return String((cp - start) % 10);
+  });
+}
+
 // Item 1 (lab): accepts Arabic-Indic digits like the amount fields do.
 // Returns the day as a string "1".."31", or null if invalid.
 export function parseDueDayInput(raw: string): string | null {
-  const ascii = String(raw)
-    .replace(/[٠-٩]/g, ch => String(ch.charCodeAt(0) - 0x0660))
-    .replace(/[۰-۹]/g, ch => String(ch.charCodeAt(0) - 0x06F0))
-    .trim();
+  const ascii = toAsciiDigits(raw).trim();
   if (!/^\d{1,2}$/.test(ascii)) return null;
   const n = parseInt(ascii, 10);
   return n >= 1 && n <= 31 ? String(n) : null;
@@ -913,13 +921,11 @@ export type ParsedAmount =
 
 export function parseAmountInput(raw: string): ParsedAmount {
   if (typeof raw !== 'string') return { ok: false, reason: 'invalid' };
-  let s = raw
-    // Arabic-Indic digits ٠-٩ and Persian digits ۰-۹ -> Western
-    .replace(/[٠-٩]/g, d => String(d.charCodeAt(0) - 0x0660))
-    .replace(/[۰-۹]/g, d => String(d.charCodeAt(0) - 0x06F0))
+  let s = toAsciiDigits(raw)
+    // every writing system's digits -> Western (see toAsciiDigits)
     // Arabic decimal separator ٫ -> '.'; Arabic thousands ٬ and comma ، -> ','
-    .replace(/٫/g, '.')
-    .replace(/[٬،]/g, ',')
+    .replace(/[٫．。]/g, '.')
+    .replace(/[٬،，]/g, ',')
     // spaces, NBSP, narrow NBSP, bidi/RTL marks
     .replace(/[\s  ‎‏‪-‮⁦-⁩]/g, '');
   if (s === '') return { ok: false, reason: 'invalid' };

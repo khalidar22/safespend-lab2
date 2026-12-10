@@ -1,12 +1,11 @@
 import React, { useEffect, useState } from 'react';
+import { toAsciiDigits } from '../utils';
 
-/** Arabic-Indic / Persian digits and separators -> plain ASCII, keeping only digits and (optionally) one dot. */
+/** Digits of any writing system and Arabic/fullwidth separators -> plain ASCII, keeping only digits and (optionally) one dot. */
 export function normalizeNumericText(raw: string, allowDecimal: boolean): string {
-  let s = String(raw)
-    .replace(/[٠-٩]/g, d => String(d.charCodeAt(0) - 0x0660))
-    .replace(/[۰-۹]/g, d => String(d.charCodeAt(0) - 0x06F0))
-    .replace(/٫/g, '.')
-    .replace(/[٬،]/g, ',')
+  let s = toAsciiDigits(raw)
+    .replace(/[٫．。]/g, '.')
+    .replace(/[٬،，]/g, ',')
     .replace(/[\s\u00A0\u202F]/g, '');
   // Same reading of commas as parseAmountInput: «1,500» is a thousands separator; a lone comma
   // elsewhere («1,5») is a decimal mark. With a dot present, every comma is a thousands separator.
@@ -27,7 +26,7 @@ type Props = Omit<React.InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChan
 };
 
 /**
- * Text field with a numeric keypad that also accepts Arabic digits (٠-٩): they are converted to
+ * Text field with a numeric keypad that also accepts digits of any writing system (e.g. ٩٠٠٠ ९००० ৯০০০): they are converted to
  * Western digits as the user types. Keeps its own draft so «12.» and «0.5» can be typed.
  */
 export default function NumericInput({ value, onValueChange, allowDecimal = true, ...rest }: Props) {

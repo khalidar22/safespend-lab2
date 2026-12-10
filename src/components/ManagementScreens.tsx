@@ -45,7 +45,7 @@ import {
   KidsCard
 } from '../types';
 import type { InstallmentPaymentRow, CommitmentCarriedRow } from '../utils';
-import { MAX_AMOUNT, ZAKAT_UI_ENABLED, PREMIUM_UI_ENABLED, visibleGoals, goalDisplayTitle, parseLocalDateOnly, formatMoney, getCommitmentDueDateInCycle, payCarriedPayment, undoCarriedPayment, dismissCarriedPayment, restoreDismissedCarriedPayment, cancelInstallmentExtension, parseIso, nextInstallmentDue, formatDayMonth, parseDueDayInput, getInstallmentPaymentRows, formatDaysLate, isoDate, getCycleBounds, sumAmounts, getBnplGuardianStatus, projectBnplRatio, getZakatEstimate, computeEqualSplit, getTotalOwedToUser, buildSplitShareText, createDemoLinkedAccount, getLinkedAccountsTotal, createDemoKidsCard, todayLocalISO, isValidBackupShape, sortCommitmentsByDueProximity, resolveCommitmentPaidDate, getCommitmentCarriedRows, payCarriedCommitment, undoPaidCarriedCommitment, dismissCarriedCommitment, restoreDismissedCarriedCommitment, extendCarriedCommitment, cancelCarriedCommitmentExtension } from '../utils';
+import { MAX_AMOUNT, toAsciiDigits, ZAKAT_UI_ENABLED, PREMIUM_UI_ENABLED, visibleGoals, goalDisplayTitle, parseLocalDateOnly, formatMoney, getCommitmentDueDateInCycle, payCarriedPayment, undoCarriedPayment, dismissCarriedPayment, restoreDismissedCarriedPayment, cancelInstallmentExtension, parseIso, nextInstallmentDue, formatDayMonth, parseDueDayInput, getInstallmentPaymentRows, formatDaysLate, isoDate, getCycleBounds, sumAmounts, getBnplGuardianStatus, projectBnplRatio, getZakatEstimate, computeEqualSplit, getTotalOwedToUser, buildSplitShareText, createDemoLinkedAccount, getLinkedAccountsTotal, createDemoKidsCard, todayLocalISO, isValidBackupShape, sortCommitmentsByDueProximity, resolveCommitmentPaidDate, getCommitmentCarriedRows, payCarriedCommitment, undoPaidCarriedCommitment, dismissCarriedCommitment, restoreDismissedCarriedCommitment, extendCarriedCommitment, cancelCarriedCommitmentExtension } from '../utils';
 import { CURRENCIES, getCurrency } from '../currencies';
 import { getProvidersForCurrency, getProvider } from '../bnplProviders';
 import { supabase } from '../supabaseClient';
@@ -297,7 +297,7 @@ export const ManagementScreens: React.FC<ManagementScreensProps> = ({
   // and we exchange them for a real session. A success here fires
   // onAuthStateChange('SIGNED_IN'), which is what triggers the first upload.
   const handleVerifyCode = async () => {
-    const code = syncCode.replace(/\D/g, '');
+    const code = toAsciiDigits(syncCode).replace(/\D/g, '');
     // Supabase's email OTP length is a dashboard setting (6-10 digits), not
     // something the client controls — it was found set to 8 here while this
     // screen assumed 6. Accept the whole supported range instead of pinning
@@ -3743,7 +3743,7 @@ export const ManagementScreens: React.FC<ManagementScreensProps> = ({
                       autoComplete="one-time-code"
                       value={syncCode}
                       onChange={(e) => {
-                        setSyncCode(e.target.value.replace(/\D/g, '').slice(0, 10));
+                        setSyncCode(toAsciiDigits(e.target.value).replace(/\D/g, '').slice(0, 10));
                         if (syncErrorMsg) setSyncErrorMsg('');
                       }}
                       placeholder="000000"
