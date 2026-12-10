@@ -407,6 +407,8 @@ export const ManagementScreens: React.FC<ManagementScreensProps> = ({
   // Import error state
   const [importError, setImportError] = useState<string | null>(null);
   const [importErrorIsSave, setImportErrorIsSave] = useState(false);
+  // P3-13: a tap on a commitment row asks first; this holds the commitment waiting for the answer.
+  const [togglePaidConfirmId, setTogglePaidConfirmId] = useState<string | null>(null);
   // P1-17: a checked backup file waits here for the user's confirmation before it replaces the data.
   const [pendingImport, setPendingImport] = useState<any | null>(null);
   const [backupTick, setBackupTick] = useState(0); // re-reads «آخر نسخة» / undo after export, import, undo
@@ -1693,7 +1695,8 @@ export const ManagementScreens: React.FC<ManagementScreensProps> = ({
                 <button
                   key={comm.id}
                   type="button"
-                  onClick={() => handleTogglePaid(comm.id)}
+                  data-testid={`commitment-row-${comm.id}`}
+                  onClick={() => setTogglePaidConfirmId(comm.id)}
                   aria-label={isAr
                     ? `${comm.titleAr}، ${comm.paid ? 'مدفوع، اضغط للتراجع' : isOverdue ? 'متأخر، اضغط لتأكيد الدفع' : 'مستحق، اضغط لتأكيد الدفع'}`
                     : `${comm.titleEn}, ${comm.paid ? 'paid, tap to undo' : isOverdue ? 'overdue, tap to mark paid' : 'due, tap to mark paid'}`}
@@ -1743,6 +1746,38 @@ export const ManagementScreens: React.FC<ManagementScreensProps> = ({
             })}
           </div>
         )}
+        {/* P3-13: confirm before a commitment flips between «تم الدفع» and «مستحق». */}
+        {togglePaidConfirmId && (() => {
+          const tc = commitments.find(c => c.id === togglePaidConfirmId);
+          if (!tc) return null;
+          const amt = showBalances ? formatMoney(tc.amount, lang, currency) : '•••';
+          const name = isAr ? tc.titleAr : tc.titleEn;
+          return (
+            <div className="fixed inset-0 bg-[#020b09]/90 z-50 flex items-center justify-center p-4" data-testid="toggle-paid-confirm" onKeyDown={e => { if (e.key === 'Escape') setTogglePaidConfirmId(null); }}>
+              <div role="dialog" aria-modal="true" aria-label={tc.paid ? (isAr ? 'التراجع عن السداد' : 'Undo payment') : (isAr ? 'تأكيد السداد' : 'Confirm payment')} className="bg-[#03110d] rounded-3xl border border-emerald-950/85 p-6 w-full max-w-sm flex flex-col gap-4 shadow-2xl text-center" dir={isAr ? 'rtl' : 'ltr'}>
+                <h3 className="text-sm font-bold text-white">
+                  {tc.paid ? (isAr ? 'التراجع عن السداد؟' : 'Undo this payment?') : (isAr ? 'تأكيد السداد؟' : 'Confirm payment?')}
+                </h3>
+                <p className="text-xs text-slate-200 leading-relaxed" data-testid="toggle-paid-confirm-text">
+                  {tc.paid
+                    ? (isAr ? (tc.linkedTxId ? `سيُحذف سداد «${name}» (${amt}) من «العمليات» ويعود الالتزام إلى «مستحق».` : `سيعود الالتزام «${name}» إلى «مستحق».`) : `The payment of "${name}" (${amt}) will be removed from Transactions and the commitment becomes due again.`)
+                    : (isAr ? `سيُسجَّل سداد «${name}» (${amt}) في «العمليات» ويصبح الالتزام «تم الدفع».` : `A payment of "${name}" (${amt}) will be recorded in Transactions and the commitment becomes paid.`)}
+                </p>
+                <div className="grid grid-cols-2 gap-2">
+                  <button type="button" data-testid="toggle-paid-confirm-yes"
+                    onClick={() => { handleTogglePaid(tc.id); setTogglePaidConfirmId(null); }}
+                    className="py-2 bg-emerald-500 text-slate-950 text-xs font-bold rounded-xl">
+                    {tc.paid ? (isAr ? 'نعم، تراجع' : 'Yes, undo') : (isAr ? 'نعم، سجّل السداد' : 'Yes, record payment')}
+                  </button>
+                  <button type="button" autoFocus data-testid="toggle-paid-confirm-no" onClick={() => setTogglePaidConfirmId(null)}
+                    className="py-2 bg-[#020d0a] border border-emerald-950 text-slate-300 text-xs font-bold rounded-xl">
+                    {isAr ? 'إلغاء' : 'Cancel'}
+                  </button>
+                </div>
+              </div>
+            </div>
+          );
+        })()}
         {/* Item 1 + Item 2 (lab): installments that are not overdue (due,
             due today, extended, or paid this month). Display + actions; not
             part of any total. Overdue ones are in the "متأخر" section above. */}
