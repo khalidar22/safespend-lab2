@@ -116,6 +116,7 @@ export const FinancialSetup: React.FC<FinancialSetupProps> = ({
   // Amount field further down.
   const [editingAmountRowId, setEditingAmountRowId] = useState<string | null>(null);
   const [editingAmountRowValue, setEditingAmountRowValue] = useState('');
+  const prevRowAmountRef = useRef<number>(0); // P3-37
   const [customAmountDisplay, setCustomAmountDisplay] = useState<string | null>(null);
   const handleToggleCommitment = (id: string) => {
     const target = commitments.find(c => c.id === id);
@@ -413,25 +414,37 @@ export const FinancialSetup: React.FC<FinancialSetupProps> = ({
                     <input
                       type="text"
                       inputMode="decimal"
-                      // BUG FIX (#5): while this row's field is focused, show
-                      // the separately-tracked typed string (starts empty)
-                      // instead of comm.amount, so the field visibly stays
-                      // blank instead of snapping back to "0".
+                      // While this row's field is focused it shows the separately
+                      // tracked typed string (starts as the current amount, selected,
+                      // so typing replaces it); otherwise the saved amount. P3-37: the
+                      // saved amount is never wiped on focus.
                       value={editingAmountRowId === comm.id ? editingAmountRowValue : comm.amount}
-                      // BUG FIX (#2) — REFINED: type="number" doesn't support .select()
-                      // reliably. On focus, clear the field entirely so the next keystroke
-                      // replaces everything instead of appending. Works like Stripe/PayPal.
                       onFocus={(e) => {
+                        // P3-37: do NOT wipe the saved amount on focus (a stray tap used to
+                        // zero it with no way to see the old value). Keep showing the current
+                        // amount, select it so typing replaces it, and remember it so leaving
+                        // the field empty restores it.
+                        prevRowAmountRef.current = comm.amount;
                         setEditingAmountRowId(comm.id);
-                        setEditingAmountRowValue('');
-                        setCommitments(prev => prev.map(c => c.id === comm.id ? { ...c, amount: 0 } : c));
+                        setEditingAmountRowValue(String(Math.round(comm.amount * 100) / 100));
+                        // iOS Safari ignores select() inside onFocus (the tap sets the caret afterwards), so select on the next frame.
+                        const t = e.target;
+                        requestAnimationFrame(() => { try { t.setSelectionRange(0, t.value.length); } catch { /* ignore */ } });
                       }}
                       onChange={(e) => {
                         setEditingAmountRowValue(e.target.value);
                         const val = lenientAmount(e.target.value);
-                        setCommitments(prev => prev.map(c => c.id === comm.id ? { ...c, amount: val } : c));
+                        // Only store a valid positive amount; while the text is empty/partial the saved amount stays as it was.
+                        if (val > 0) setCommitments(prev => prev.map(c => c.id === comm.id ? { ...c, amount: val } : c));
                       }}
-                      onBlur={() => setEditingAmountRowId(null)}
+                      onBlur={() => {
+                        // Left empty / invalid / zero -> put the previous amount back.
+                        if (!(lenientAmount(editingAmountRowValue) > 0)) {
+                          const prevAmt = prevRowAmountRef.current;
+                          setCommitments(prev => prev.map(c => c.id === comm.id ? { ...c, amount: prevAmt } : c));
+                        }
+                        setEditingAmountRowId(null);
+                      }}
                       className="w-14 bg-slate-950 border border-emerald-900/60 rounded px-1.5 py-1 text-center font-mono font-bold text-xs text-emerald-400 focus:outline-none focus:border-emerald-500"
                     />
                   </div>
