@@ -512,7 +512,7 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
               data-testid="dash-income-card"
               onClick={() => onNavigate('income')}
               aria-label={isAr ? "المتبقي من الراتب — فتح شاشة الدخل" : "Remaining salary — open Income"}
-              className="mt-4 w-full bg-[#04120f] border border-emerald-600/50 rounded-2xl p-3.5 flex justify-between items-center gap-2 text-start"
+              className="mt-4 w-full bg-[#04120f] border border-emerald-600/50 rounded-2xl p-3.5 flex flex-wrap justify-between items-center gap-x-2 gap-y-1.5 text-start"
             >
               <span className="text-[11px] text-slate-400 font-bold leading-tight shrink-0">
                 {isDeficit ? (isAr ? "عجز" : "Deficit") : (isAr ? "المتبقي من الراتب" : "Remaining salary")}
@@ -524,11 +524,13 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
                   salary, an imported figure) could visually break out of its
                   card. Added min-w-0 (lets a flex child actually shrink) plus
                   truncate + a title attribute (full value on long-press/hover)
-                  to each one, matching the ring's existing safety pattern. */}
-              <div className="text-left min-w-0" dir={isAr ? 'rtl' : 'ltr'}>
+                  to each one, matching the ring's existing safety pattern.
+                  P3-05: this card's amount is now whitespace-nowrap + shrink-0 (never
+                  clipped); the card wraps onto a second row on narrow screens instead. */}
+              <div className="text-left shrink-0" dir={isAr ? 'rtl' : 'ltr'}>
                 <div
                   data-testid="dash-remaining-amount"
-                  className={`text-lg font-bold font-mono leading-tight truncate ${isDeficit ? 'text-red-400' : 'text-emerald-400'}`}
+                  className={`text-lg font-bold font-mono leading-tight whitespace-nowrap ${isDeficit ? 'text-red-400' : 'text-emerald-400'}`}
                   title={showBalances ? formatMoney(remainingSalary, lang, currency) : undefined}
                 >
                   {showBalances ? formatMoney(remainingSalary, lang, currency) : '••••'}
@@ -549,7 +551,7 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
               </div>
               {/* Visible hint that this card is the door to the Income screen
                   (salary + other income): the bare arrow alone did not say so. */}
-              <span className="flex items-center gap-0.5 shrink-0 text-[9px] font-bold text-slate-400">
+              <span className="flex items-center gap-0.5 shrink-0 ms-auto text-[9px] font-bold text-slate-400">
                 {isAr ? "تعديل الدخل" : "Edit income"}
                 {isAr ? <ChevronLeft size={14} className="text-slate-500 shrink-0" /> : <ChevronRight size={14} className="text-slate-500 shrink-0" />}
               </span>
