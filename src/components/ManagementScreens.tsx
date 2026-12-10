@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
+import NumericInput from './NumericInput';
 import {
   ArrowLeft,
   ArrowRight,
@@ -44,7 +45,7 @@ import {
   KidsCard
 } from '../types';
 import type { InstallmentPaymentRow, CommitmentCarriedRow } from '../utils';
-import { ZAKAT_UI_ENABLED, PREMIUM_UI_ENABLED, visibleGoals, goalDisplayTitle, parseLocalDateOnly, formatMoney, getCommitmentDueDateInCycle, payCarriedPayment, undoCarriedPayment, dismissCarriedPayment, restoreDismissedCarriedPayment, cancelInstallmentExtension, parseIso, nextInstallmentDue, formatDayMonth, parseDueDayInput, getInstallmentPaymentRows, formatDaysLate, isoDate, getCycleBounds, sumAmounts, getBnplGuardianStatus, projectBnplRatio, getZakatEstimate, computeEqualSplit, getTotalOwedToUser, buildSplitShareText, createDemoLinkedAccount, getLinkedAccountsTotal, createDemoKidsCard, todayLocalISO, isValidBackupShape, sortCommitmentsByDueProximity, resolveCommitmentPaidDate, getCommitmentCarriedRows, payCarriedCommitment, undoPaidCarriedCommitment, dismissCarriedCommitment, restoreDismissedCarriedCommitment, extendCarriedCommitment, cancelCarriedCommitmentExtension } from '../utils';
+import { MAX_AMOUNT, ZAKAT_UI_ENABLED, PREMIUM_UI_ENABLED, visibleGoals, goalDisplayTitle, parseLocalDateOnly, formatMoney, getCommitmentDueDateInCycle, payCarriedPayment, undoCarriedPayment, dismissCarriedPayment, restoreDismissedCarriedPayment, cancelInstallmentExtension, parseIso, nextInstallmentDue, formatDayMonth, parseDueDayInput, getInstallmentPaymentRows, formatDaysLate, isoDate, getCycleBounds, sumAmounts, getBnplGuardianStatus, projectBnplRatio, getZakatEstimate, computeEqualSplit, getTotalOwedToUser, buildSplitShareText, createDemoLinkedAccount, getLinkedAccountsTotal, createDemoKidsCard, todayLocalISO, isValidBackupShape, sortCommitmentsByDueProximity, resolveCommitmentPaidDate, getCommitmentCarriedRows, payCarriedCommitment, undoPaidCarriedCommitment, dismissCarriedCommitment, restoreDismissedCarriedCommitment, extendCarriedCommitment, cancelCarriedCommitmentExtension } from '../utils';
 import { CURRENCIES, getCurrency } from '../currencies';
 import { getProvidersForCurrency, getProvider } from '../bnplProviders';
 import { supabase } from '../supabaseClient';
@@ -495,7 +496,7 @@ export const ManagementScreens: React.FC<ManagementScreensProps> = ({
 
   const handleSaveInstallment = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!instTitle.trim() || !instTotal || !instPayments || instPayments < 1 || !Number.isInteger(Number(instPayments))) return;
+    if (!instTitle.trim() || !instTotal || !instPayments || instPayments < 1 || !Number.isInteger(Number(instPayments)) || Number(instTotal) > MAX_AMOUNT) return;
     const total = Number(instTotal);
     // M39 fix: `!instTotal` only rejects 0/empty/NaN -- a negative value like
     // -500 is truthy in JS and sailed straight through this check (the form
@@ -601,8 +602,8 @@ export const ManagementScreens: React.FC<ManagementScreensProps> = ({
 
   const handleSaveSplit = (e: React.FormEvent) => {
     e.preventDefault();
-    const validRows = splitRows.filter(r => r.name.trim() && r.amount !== '' && Number(r.amount) > 0);
-    if (!splitTitle.trim() || !splitTotal || validRows.length === 0) return;
+    const validRows = splitRows.filter(r => r.name.trim() && r.amount !== '' && Number(r.amount) > 0 && Number(r.amount) <= MAX_AMOUNT);
+    if (!splitTitle.trim() || !splitTotal || Number(splitTotal) > MAX_AMOUNT || validRows.length === 0) return;
 
     // M43 fix: manually-typed participant amounts were never checked against
     // the bill total at all -- a user could enter shares that together add
@@ -746,7 +747,8 @@ export const ManagementScreens: React.FC<ManagementScreensProps> = ({
   const [cardLimitDrafts, setCardLimitDrafts] = useState<Record<string, number | ''>>({});
 
   const handleCreateDemoCard = (familyMemberId: string) => {
-    const limit = Number(cardLimitDrafts[familyMemberId]) || 200;
+    const rawLimit = Number(cardLimitDrafts[familyMemberId]);
+    const limit = rawLimit > 0 && rawLimit <= MAX_AMOUNT ? rawLimit : 200;
     const card = createDemoKidsCard(familyMemberId, limit);
     setKidsCards(prev => [...prev, card]);
   };
@@ -1166,7 +1168,7 @@ export const ManagementScreens: React.FC<ManagementScreensProps> = ({
     // negative-target ratio. Reject it explicitly here, reusing the same
     // inline error slot already used for the target-below-current-savings
     // guard right below.
-    if (!Number.isFinite(goalTarget) || goalTarget <= 0) {
+    if (!Number.isFinite(goalTarget) || goalTarget <= 0 || goalTarget > MAX_AMOUNT) {
       setGoalTargetError(isAr
         ? "يجب أن يكون المستهدف رقماً أكبر من صفر."
         : "The target must be a number greater than zero.");
@@ -1927,10 +1929,9 @@ export const ManagementScreens: React.FC<ManagementScreensProps> = ({
                 <span className="text-[9px] text-emerald-500/80 font-bold px-1">
                   {isAr ? "المبلغ الإجمالي" : "Total Amount"}
                 </span>
-                <input
-                  type="number"
+                <NumericInput
                   value={instTotal}
-                  onChange={e => setInstTotal(e.target.value === '' ? '' : Number(e.target.value))}
+                  onValueChange={setInstTotal}
                   placeholder={isAr ? "مثال: 2000" : "e.g. 2000"}
                   className="bg-[#030d0a] border border-emerald-950 px-3 py-2 text-xs rounded-xl text-white"
                   required
@@ -1941,10 +1942,10 @@ export const ManagementScreens: React.FC<ManagementScreensProps> = ({
                 <span className="text-[9px] text-emerald-500/80 font-bold px-1">
                   {isAr ? "عدد الدفعات" : "Number of Payments"}
                 </span>
-                <input
-                  type="number"
+                <NumericInput
+                  allowDecimal={false}
                   value={instPayments}
-                  onChange={e => setInstPayments(e.target.value === '' ? '' : Math.max(1, Math.round(Number(e.target.value))))}
+                  onValueChange={n => setInstPayments(n === '' ? '' : Math.max(1, Math.round(n)))}
                   placeholder={isAr ? "مثال: 4" : "e.g. 4"}
                   className="bg-[#030d0a] border border-emerald-950 px-3 py-2 text-xs rounded-xl text-white"
                   required
@@ -2384,10 +2385,9 @@ export const ManagementScreens: React.FC<ManagementScreensProps> = ({
                         </div>
                       ) : (
                         <div className="flex gap-1.5">
-                          <input
-                            type="number"
+                          <NumericInput
                             value={cardLimitDrafts[m.id] ?? ''}
-                            onChange={e => setCardLimitDrafts(prev => ({ ...prev, [m.id]: e.target.value === '' ? '' : Number(e.target.value) }))}
+                            onValueChange={n => setCardLimitDrafts(prev => ({ ...prev, [m.id]: n }))}
                             placeholder={isAr ? "حد الصرف الشهري (مثال: 200)" : "Monthly limit (e.g. 200)"}
                             className="bg-[#030d0a] border border-emerald-950 px-3 py-1.5 text-[10px] rounded-lg text-white flex-1"
                             min={1}
@@ -2874,17 +2874,16 @@ export const ManagementScreens: React.FC<ManagementScreensProps> = ({
                 <div className="flex flex-col items-stretch gap-1 text-[10px] mt-2.5">
                   <span className="text-slate-400">{isAr ? "المتوفر حالياً:" : "Current Balance:"} <span className="font-bold text-white font-mono">{showBalances ? formatMoney(g.current, lang, currency) : '•••'}</span></span>
                   <div className="flex gap-2 w-full mt-2">
-                    <input 
-                      type="number"
+                    <NumericInput
                       placeholder={isAr ? "المبلغ (مثال: 150)" : "Amount (e.g. 150)"}
                       value={depositAmounts[g.id] || ''}
-                      onChange={(e) => { setDepositAmounts(prev => ({ ...prev, [g.id]: e.target.value })); setGoalWithdrawMsg(prev => ({ ...prev, [g.id]: { ok: true, text: '' } })); }}
+                      onValueChange={(n) => { setDepositAmounts(prev => ({ ...prev, [g.id]: n === '' ? '' : String(n) })); setGoalWithdrawMsg(prev => ({ ...prev, [g.id]: { ok: true, text: '' } })); }}
                       className="bg-[#030d0a] border border-emerald-950/80 px-2.5 py-1.5 text-[10px] rounded-lg text-white flex-1 min-w-0 focus:outline-none focus:border-emerald-500/50 font-mono font-bold"
                     />
                     <button 
                       onClick={() => {
                         const val = parseFloat(depositAmounts[g.id] || '');
-                        if (isNaN(val) || val <= 0) return;
+                        if (!Number.isFinite(val) || val <= 0 || val > MAX_AMOUNT) return;
                         
                         // 1. Add amount to goal's current. Never cap/truncate here — a deposit
                         // must never DECREASE the stored balance. (Previously this used
@@ -2922,7 +2921,7 @@ export const ManagementScreens: React.FC<ManagementScreensProps> = ({
                       data-testid={`goal-withdraw-${g.id}`}
                       onClick={() => {
                         const val = parseFloat(depositAmounts[g.id] || '');
-                        if (isNaN(val) || val <= 0) return;
+                        if (!Number.isFinite(val) || val <= 0 || val > MAX_AMOUNT) return;
                         if (val > g.current) {
                           setGoalWithdrawMsg(prev => ({ ...prev, [g.id]: { ok: false, text: isAr ? 'لا يمكن سحب أكثر من رصيد الهدف.' : "You can't withdraw more than the goal's balance." } }));
                           return;
@@ -3016,10 +3015,9 @@ export const ManagementScreens: React.FC<ManagementScreensProps> = ({
                 return isAr ? <>{arabicField}{englishField}</> : <>{englishField}{arabicField}</>;
               })()}
               <div className="relative">
-                <input
-                  type="number"
+                <NumericInput
                   value={goalTarget || ''}
-                  onChange={e => { setGoalTarget(Number(e.target.value)); if (goalTargetError) setGoalTargetError(null); }}
+                  onValueChange={n => { setGoalTarget(n === '' ? 0 : n); if (goalTargetError) setGoalTargetError(null); }}
                   placeholder={isAr ? "المستهدف" : "Target"}
                   className="bg-[#030d0a] border border-emerald-950 px-3 py-2.5 text-xs rounded-xl text-white w-full font-mono font-bold"
                   required
@@ -3138,10 +3136,9 @@ export const ManagementScreens: React.FC<ManagementScreensProps> = ({
               className="bg-[#030d0a] border border-emerald-950 px-3 py-2 text-xs rounded-xl text-white"
               required
             />
-            <input
-              type="number"
+            <NumericInput
               value={splitTotal}
-              onChange={e => setSplitTotal(e.target.value === '' ? '' : Number(e.target.value))}
+              onValueChange={setSplitTotal}
               placeholder={isAr ? "المبلغ الإجمالي الذي دفعته" : "Total amount you paid"}
               className="bg-[#030d0a] border border-emerald-950 px-3 py-2 text-xs rounded-xl text-white"
               required
@@ -3168,10 +3165,9 @@ export const ManagementScreens: React.FC<ManagementScreensProps> = ({
                   placeholder={isAr ? "اسم الشخص" : "Person's name"}
                   className="bg-[#030d0a] border border-emerald-950 px-3 py-2 text-xs rounded-xl text-white flex-1"
                 />
-                <input
-                  type="number"
+                <NumericInput
                   value={row.amount}
-                  onChange={e => updateSplitRow(row.id, { amount: e.target.value === '' ? '' : Number(e.target.value) })}
+                  onValueChange={n => updateSplitRow(row.id, { amount: n })}
                   placeholder={isAr ? "المبلغ" : "Amount"}
                   className="bg-[#030d0a] border border-emerald-950 px-3 py-2 text-xs rounded-xl text-white w-28"
                   min={0}
