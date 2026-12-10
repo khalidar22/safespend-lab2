@@ -44,7 +44,7 @@ import {
   KidsCard
 } from '../types';
 import type { InstallmentPaymentRow, CommitmentCarriedRow } from '../utils';
-import { ZAKAT_UI_ENABLED, visibleGoals, goalDisplayTitle, parseLocalDateOnly, formatMoney, getCommitmentDueDateInCycle, payCarriedPayment, undoCarriedPayment, dismissCarriedPayment, restoreDismissedCarriedPayment, cancelInstallmentExtension, parseIso, nextInstallmentDue, formatDayMonth, parseDueDayInput, getInstallmentPaymentRows, formatDaysLate, isoDate, getCycleBounds, sumAmounts, getBnplGuardianStatus, projectBnplRatio, getZakatEstimate, computeEqualSplit, getTotalOwedToUser, buildSplitShareText, createDemoLinkedAccount, getLinkedAccountsTotal, createDemoKidsCard, todayLocalISO, isValidBackupShape, sortCommitmentsByDueProximity, resolveCommitmentPaidDate, getCommitmentCarriedRows, payCarriedCommitment, undoPaidCarriedCommitment, dismissCarriedCommitment, restoreDismissedCarriedCommitment, extendCarriedCommitment, cancelCarriedCommitmentExtension } from '../utils';
+import { ZAKAT_UI_ENABLED, PREMIUM_UI_ENABLED, visibleGoals, goalDisplayTitle, parseLocalDateOnly, formatMoney, getCommitmentDueDateInCycle, payCarriedPayment, undoCarriedPayment, dismissCarriedPayment, restoreDismissedCarriedPayment, cancelInstallmentExtension, parseIso, nextInstallmentDue, formatDayMonth, parseDueDayInput, getInstallmentPaymentRows, formatDaysLate, isoDate, getCycleBounds, sumAmounts, getBnplGuardianStatus, projectBnplRatio, getZakatEstimate, computeEqualSplit, getTotalOwedToUser, buildSplitShareText, createDemoLinkedAccount, getLinkedAccountsTotal, createDemoKidsCard, todayLocalISO, isValidBackupShape, sortCommitmentsByDueProximity, resolveCommitmentPaidDate, getCommitmentCarriedRows, payCarriedCommitment, undoPaidCarriedCommitment, dismissCarriedCommitment, restoreDismissedCarriedCommitment, extendCarriedCommitment, cancelCarriedCommitmentExtension } from '../utils';
 import { CURRENCIES, getCurrency } from '../currencies';
 import { getProvidersForCurrency, getProvider } from '../bnplProviders';
 import { supabase } from '../supabaseClient';
@@ -2813,7 +2813,7 @@ export const ManagementScreens: React.FC<ManagementScreensProps> = ({
                 </button>
               )}
               {/* Phase 4b — premium-gated annual Zakat report export */}
-              {isPremium ? (
+              {!PREMIUM_UI_ENABLED ? null : isPremium ? (
                 <button
                   type="button"
                   onClick={handleExportZakatReport}
@@ -4219,7 +4219,7 @@ export const ManagementScreens: React.FC<ManagementScreensProps> = ({
   }
 
   // Screen 19: SafeSpend Premium Crown/VIP screen
-  if (screenId === 'premium') {
+  if (screenId === 'premium' && PREMIUM_UI_ENABLED) {
     return (
       <div className="flex flex-col h-full bg-[#030d0a] text-slate-100 p-6 overflow-y-auto pb-24" dir={isAr ? 'rtl' : 'ltr'}>
         <div className="flex items-center gap-3 mb-6">

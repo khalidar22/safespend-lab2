@@ -745,6 +745,10 @@ export function projectBnplRatio(
 // settings toggle, goals card, annual-report export and the Zakat Box name back.
 export const ZAKAT_UI_ENABLED = false;
 
+// P2-05: the Premium screen has no real payment processor behind it (the «subscribe» button
+// only flips a local flag), so it stays unreachable. Flip to true only once billing exists.
+export const PREMIUM_UI_ENABLED = false;
+
 // While Zakat is hidden, a goal created earlier as the Zakat Box is not listed
 // (the saved data is untouched, and it comes back if the flag is turned on).
 export function visibleGoals<T extends { id: string }>(goals: T[]): T[] {

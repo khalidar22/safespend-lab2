@@ -61,7 +61,7 @@ import {
   INITIAL_GOALS,
   INITIAL_FAMILY_MEMBERS
 } from './mockData';
-import { formatMoney, computeLiveSpent, getCycleBounds, sumAmounts, todayLocalISO , rollInstallmentToCycle, rollCommitmentToCycle, getCycleKey, sumCarriedCommitments, sumReservedInstallments, sumOtherIncomeForCycle, parseLocalDateOnly } from './utils';
+import { formatMoney, computeLiveSpent, getCycleBounds, sumAmounts, todayLocalISO , rollInstallmentToCycle, rollCommitmentToCycle, getCycleKey, sumCarriedCommitments, sumReservedInstallments, sumOtherIncomeForCycle, parseLocalDateOnly, PREMIUM_UI_ENABLED } from './utils';
 import { loadAppState, saveAppState, saveConflictBackup, blockSavesForReset, getUnsavedState, SAVE_FAILED_EVENT, SAVE_OK_EVENT } from './storage';
 import { buildBackupFile, markBackupDone } from './backup';
 import { CURRENCIES } from './currencies';
@@ -109,7 +109,9 @@ export default function App() {
   const [currency, setCurrency] = useState<string>(savedState?.currency || 'SAR');
   const [microThresholdPct, setMicroThresholdPct] = useState<number>(savedState?.microThresholdPct ?? 3);
   const [lastResetCycleKey, setLastResetCycleKey] = useState<string>(savedState?.lastResetCycleKey || '');
-  const [activeScreen, setActiveScreen] = useState<ScreenId>(savedState ? 'dashboard' : 'splash');
+  const [activeScreen, setActiveScreenRaw] = useState<ScreenId>(savedState ? 'dashboard' : 'splash');
+  // P2-05: the Premium screen is unreachable while PREMIUM_UI_ENABLED is false, whatever asks for it.
+  const setActiveScreen = (id: ScreenId) => setActiveScreenRaw(id === 'premium' && !PREMIUM_UI_ENABLED ? 'dashboard' : id);
   // «الدخل» (lab): the screen to return to when leaving the Income screen.
   const [incomeBack, setIncomeBack] = useState<ScreenId>('dashboard');
   const [showBalances, setShowBalances] = useState<boolean>(savedState?.showBalances !== undefined ? savedState.showBalances : true);
