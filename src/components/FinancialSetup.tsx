@@ -54,6 +54,7 @@ interface FinancialSetupProps {
   setTransactions: React.Dispatch<React.SetStateAction<any[]>>;
   transactions?: Transaction[]; // «دخل آخر» (lab): shown under the main income on the income step
   showBalances?: boolean;
+  menuMode?: boolean; // P3-15: opened from the Sections menu (not the first-run flow)
   currency?: string; // Item 2d (lab): only used to format the overdue-delete warning
 }
 
@@ -73,6 +74,7 @@ export const FinancialSetup: React.FC<FinancialSetupProps> = ({
   transactions = [],
   showBalances = true,
   currency = 'SAR',
+  menuMode = false,
 }) => {
   const isAr = lang === 'ar';
   
@@ -308,15 +310,17 @@ export const FinancialSetup: React.FC<FinancialSetupProps> = ({
   // Screen 6: Commitments Setup Checklist
   if (screenId === 'commitments_setup') {
     return (
-      <div className="flex flex-col h-full bg-[#030d0a] text-slate-100 p-6 gap-3" dir={isAr ? 'rtl' : 'ltr'}>
+      <div className={`flex flex-col h-full bg-[#030d0a] text-slate-100 p-6 gap-3 ${menuMode ? 'pb-[calc(88px+env(safe-area-inset-bottom,0px))]' : ''}`} dir={isAr ? 'rtl' : 'ltr'}>
         <div className="flex flex-col flex-1 min-h-0 overflow-y-auto">
           <div className="flex justify-between items-center mb-4">
             <h2 className="text-lg font-bold text-white leading-tight">
               {isAr ? "إعداد الالتزامات الشهرية" : "Define Periodic Bills"}
             </h2>
-            <span className="text-[10px] bg-emerald-500/10 text-emerald-400 px-2 py-0.5 rounded-full">
-              {isAr ? "خطوة 2 من 2" : "Step 2 of 2"}
-            </span>
+            {!menuMode && (
+              <span className="text-[10px] bg-emerald-500/10 text-emerald-400 px-2 py-0.5 rounded-full">
+                {isAr ? "خطوة 2 من 2" : "Step 2 of 2"}
+              </span>
+            )}
           </div>
 
           <p className="text-xs text-slate-400 mb-4 leading-normal">
@@ -729,18 +733,20 @@ export const FinancialSetup: React.FC<FinancialSetupProps> = ({
         </div>
 
         <div className="flex gap-2">
-          <button 
-            onClick={() => onNavigate('income_setup')}
-            className="px-4 py-3 bg-emerald-950/40 border border-emerald-900/30 rounded-2xl text-slate-400 text-xs font-bold hover:text-white"
-          >
-            {isAr ? "رجوع" : "Back"}
-          </button>
+          {!menuMode && (
+            <button 
+              onClick={() => onNavigate('income_setup')}
+              className="px-4 py-3 bg-emerald-950/40 border border-emerald-900/30 rounded-2xl text-slate-400 text-xs font-bold hover:text-white"
+            >
+              {isAr ? "رجوع" : "Back"}
+            </button>
+          )}
           
           <button 
             onClick={() => onNavigate('dashboard')}
             className="flex-1 py-3.5 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 text-[#030d0a] hover:from-emerald-400 hover:to-teal-400 text-xs font-bold shadow-md shadow-emerald-950/20 transition-all flex items-center justify-center gap-1 glow-emerald-strong"
           >
-            <span>{isAr ? "عرض الصفحة الرئيسية" : "Go to Dashboard"}</span>
+            <span data-testid="commitments-primary-btn">{menuMode ? (isAr ? "تم" : "Done") : (isAr ? "عرض الصفحة الرئيسية" : "Go to Dashboard")}</span>
             {isAr ? <Check size={14} /> : <Check size={14} />}
           </button>
         </div>

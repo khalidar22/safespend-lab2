@@ -124,6 +124,10 @@ export default function App() {
   
   // Internal Simulator Control Drawers State (Native side menu & bottom sheet inside the phone)
   const [showSidebar, setShowSidebar] = useState<boolean>(false);
+  // P3-15: «إعداد الالتزامات» is also the last onboarding step. Opened from the Sections menu it is
+  // a normal screen (bottom bar, no «خطوة 2 من 2», «تم»). Defaults to the onboarding behaviour.
+  // Invariant: this screen is entered only from the menu row (sets true) or from the income step via onNavigate (sets false).
+  const [commitmentsMenuMode, setCommitmentsMenuMode] = useState<boolean>(false);
   const [showControls, setShowControls] = useState<boolean>(false);
   const [showOuterHeader, setShowOuterHeader] = useState<boolean>(true);
   
@@ -993,7 +997,22 @@ export default function App() {
       document.removeEventListener('keydown', onKey);
     };
   }, [showSidebar]);
-  const showBottomNav = !['splash', 'language', 'currency_setup', 'onboarding', 'income_setup', 'commitments_setup'].includes(activeScreen);
+  const showBottomNav = !['splash', 'language', 'currency_setup', 'onboarding', 'income_setup'].includes(activeScreen)
+    && !(activeScreen === 'commitments_setup' && !commitmentsMenuMode);
+  // P3-17: move focus into the Sections menu when it opens, and back to its button when it closes.
+  const sectionsWasOpen = useRef(false);
+  useEffect(() => {
+    if (showSidebar) {
+      sectionsWasOpen.current = true;
+      const first = (document.querySelector('.sections-drop [aria-current="page"]') || document.querySelector('.sections-drop button')) as HTMLElement | null;
+      first?.focus({ preventScroll: true });
+    } else if (sectionsWasOpen.current) {
+      sectionsWasOpen.current = false;
+      // Don't steal focus from something the user just tapped (e.g. a field); only restore when focus was lost with the menu.
+      const ae = document.activeElement;
+      if (!ae || ae === document.body) (document.querySelector('[data-sections-trigger]') as HTMLElement | null)?.focus({ preventScroll: true });
+    }
+  }, [showSidebar]);
 
   return (
     <div className="h-[100dvh] overflow-hidden bg-[#020706] text-slate-100 flex flex-col selection:bg-emerald-500 selection:text-black">
@@ -1163,8 +1182,10 @@ export default function App() {
                 className={`flex items-center gap-1.5 px-2.5 py-1.5 bg-emerald-950/40 border border-emerald-900/30 hover:border-emerald-500/50 rounded-xl text-emerald-400 hover:text-white transition-all cursor-pointer font-bold ${isAr ? 'flex-row-reverse' : 'flex-row'}`}
                 title={isAr ? "الأقسام" : "Sections"}
                 data-sections-trigger
+                aria-expanded={showSidebar}
+                aria-controls="sections-menu"
               >
-                <Sliders size={12} className="stroke-[2.5]" />
+                <Sliders size={12} className="stroke-[2.5]" aria-hidden="true" />
                 <span className="text-[10px] font-extrabold">
                   {isAr ? "الأقسام" : "Sections"}
                 </span>
@@ -1227,7 +1248,8 @@ export default function App() {
                 <FinancialSetup
                   screenId={activeScreen}
                   lang={lang}
-                  onNavigate={(id) => setActiveScreen(id)}
+                  onNavigate={(id) => { if (id === 'commitments_setup') setCommitmentsMenuMode(false); setActiveScreen(id); }}
+                  menuMode={activeScreen === 'commitments_setup' && commitmentsMenuMode}
                   userSalary={userSalary}
                   setUserSalary={setUserSalary}
                   userIncomeSource={userIncomeSource}
@@ -1591,10 +1613,14 @@ export default function App() {
                 <div
                   onClick={() => setShowSidebar(false)}
                   className="absolute inset-0 bg-black/35"
+                  aria-hidden="true"
                 />
 
                 {/* Dropdown */}
                 <div
+                  id="sections-menu"
+                  role="region"
+                  aria-label={isAr ? 'الأقسام' : 'Sections'}
                   className="sections-drop absolute w-[310px] rounded-[28px] flex flex-col z-50 overflow-hidden"
                   style={{
                     top: menuPos.top,
@@ -1624,9 +1650,11 @@ export default function App() {
                         <button
                           key={s.id}
                           onClick={() => {
+                            if (s.id === 'commitments_setup') setCommitmentsMenuMode(true);
                             setActiveScreen(s.id as ScreenId);
                             setShowSidebar(false);
                           }}
+                          aria-current={isActive ? 'page' : undefined}
                           className={`w-full px-3 py-2.5 [@media(max-height:700px)]:py-1.5 rounded-2xl flex ${isAr ? 'flex-row-reverse text-right' : 'flex-row text-left'} items-center gap-3 transition-all cursor-pointer`}
                           style={isActive ? {
                             background: 'linear-gradient(90deg,#34d399,#2dd4bf)',
@@ -1639,7 +1667,7 @@ export default function App() {
                             color: '#e8fff7',
                           }}
                         >
-                          <RowIcon size={22} />
+                          <RowIcon size={22} aria-hidden="true" />
                           <span className="flex-1 min-w-0 flex flex-col gap-0.5">
                             <span className="truncate text-[13px] font-bold">
                               {isAr ? (SECTIONS_MENU_LABEL_AR[s.id] || s.labelAr) : (SECTIONS_MENU_LABEL_EN[s.id] || s.labelEn)}
@@ -1648,7 +1676,7 @@ export default function App() {
                               {isAr ? SECTIONS_MENU_DESC_AR[s.id] : SECTIONS_MENU_DESC_EN[s.id]}
                             </span>
                           </span>
-                          <Chevron size={18} style={{ color: isActive ? '#03140f' : '#34d399' }} />
+                          <Chevron size={18} aria-hidden="true" style={{ color: isActive ? '#03140f' : '#34d399' }} />
                         </button>
                       );
                     })}
