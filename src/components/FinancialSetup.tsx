@@ -100,6 +100,9 @@ export const FinancialSetup: React.FC<FinancialSetupProps> = ({
   const [editingCommitmentId, setEditingCommitmentId] = useState<string | null>(null);
   // Item 2d (lab): the commitment whose delete is waiting for confirmation (it has overdue payments).
   const [confirmDeleteCommId, setConfirmDeleteCommId] = useState<string | null>(null);
+  // P3-32: the commitment whose paid/due toggle is waiting for confirmation.
+  // Tapping the row records (or deletes) a real transaction, so it must not fire on a stray tap.
+  const [togglePaidConfirmId, setTogglePaidConfirmId] = useState<string | null>(null);
 
   // Bug fix (#5): clearing a number input on focus by setting the bound
   // state to 0 doesn't actually show an empty field — React immediately
@@ -358,7 +361,19 @@ export const FinancialSetup: React.FC<FinancialSetupProps> = ({
             {commitments.map((comm) => (
               <React.Fragment key={comm.id}>
               <div 
-                onClick={() => handleToggleCommitment(comm.id)}
+                role="button"
+                tabIndex={0}
+                data-testid={`setup-commitment-row-${comm.id}`}
+                aria-label={isAr
+                  ? `${comm.titleAr}: ${comm.paid ? 'تم الدفع، اضغط للتراجع' : 'مستحق، اضغط لتسجيل السداد'}`
+                  : `${comm.titleEn}: ${comm.paid ? 'paid, press to undo' : 'due, press to record payment'}`}
+                onClick={() => setTogglePaidConfirmId(comm.id)}
+                onKeyDown={(e) => {
+                  if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) {
+                    e.preventDefault();
+                    setTogglePaidConfirmId(comm.id);
+                  }
+                }}
                 className={`p-3 rounded-xl border flex items-center justify-between cursor-pointer transition-all ${
                   comm.paid 
                     ? 'bg-[#051411]/80 border-emerald-950/50 text-slate-400' 
@@ -510,6 +525,39 @@ export const FinancialSetup: React.FC<FinancialSetupProps> = ({
               </React.Fragment>
             ))}
           </div>
+
+          {/* P3-32: same confirmation as the «الالتزامات القادمة» screen (P3-13) — this row also writes/deletes a real transaction. */}
+          {togglePaidConfirmId && (() => {
+            const tc = commitments.find(c => c.id === togglePaidConfirmId);
+            if (!tc) return null;
+            const amt = showBalances ? formatMoney(tc.amount, lang, currency) : '•••';
+            const name = isAr ? tc.titleAr : tc.titleEn;
+            return (
+              <div className="fixed inset-0 bg-[#020b09]/90 z-50 flex items-center justify-center p-4" data-testid="setup-toggle-paid-confirm" onKeyDown={e => { if (e.key === 'Escape') setTogglePaidConfirmId(null); }}>
+                <div role="dialog" aria-modal="true" aria-label={tc.paid ? (isAr ? 'التراجع عن السداد' : 'Undo payment') : (isAr ? 'تأكيد السداد' : 'Confirm payment')} className="bg-[#03110d] rounded-3xl border border-emerald-950/85 p-6 w-full max-w-sm flex flex-col gap-4 shadow-2xl text-center" dir={isAr ? 'rtl' : 'ltr'}>
+                  <h3 className="text-sm font-bold text-white">
+                    {tc.paid ? (isAr ? 'التراجع عن السداد؟' : 'Undo this payment?') : (isAr ? 'تأكيد السداد؟' : 'Confirm payment?')}
+                  </h3>
+                  <p className="text-xs text-slate-200 leading-relaxed" data-testid="setup-toggle-paid-confirm-text">
+                    {tc.paid
+                      ? (isAr ? `سيُحذف سداد «${name}» (${amt}) من «العمليات» ويعود الالتزام إلى «مستحق».` : `The payment of "${name}" (${amt}) will be removed from Transactions and the commitment becomes due again.`)
+                      : (isAr ? `سيُسجَّل سداد «${name}» (${amt}) في «العمليات» ويصبح الالتزام «تم الدفع».` : `A payment of "${name}" (${amt}) will be recorded in Transactions and the commitment becomes paid.`)}
+                  </p>
+                  <div className="grid grid-cols-2 gap-2">
+                    <button type="button" data-testid="setup-toggle-paid-confirm-yes"
+                      onClick={() => { handleToggleCommitment(tc.id); setTogglePaidConfirmId(null); }}
+                      className="py-2 bg-emerald-500 text-slate-950 text-xs font-bold rounded-xl">
+                      {tc.paid ? (isAr ? 'نعم، تراجع' : 'Yes, undo') : (isAr ? 'نعم، سجّل السداد' : 'Yes, record payment')}
+                    </button>
+                    <button type="button" autoFocus data-testid="setup-toggle-paid-confirm-no" onClick={() => setTogglePaidConfirmId(null)}
+                      className="py-2 bg-[#020d0a] border border-emerald-950 text-slate-300 text-xs font-bold rounded-xl">
+                      {isAr ? 'إلغاء' : 'Cancel'}
+                    </button>
+                  </div>
+                </div>
+              </div>
+            );
+          })()}
 
           {/* Add custom commitment trigger */}
           {!showAddCustom ? (
