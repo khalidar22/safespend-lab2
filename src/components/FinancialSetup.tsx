@@ -119,6 +119,7 @@ export const FinancialSetup: React.FC<FinancialSetupProps> = ({
   const [editingAmountRowId, setEditingAmountRowId] = useState<string | null>(null);
   const [editingAmountRowValue, setEditingAmountRowValue] = useState('');
   const prevRowAmountRef = useRef<number>(0); // P3-37
+  const prevFormAmountRef = useRef<number>(0); // P3-40
   const editingCommitmentIsPaid = !!editingCommitmentId && commitments.some(c => c.id === editingCommitmentId && c.paid); // P3-39
   const [customAmountDisplay, setCustomAmountDisplay] = useState<string | null>(null);
   const handleToggleCommitment = (id: string) => {
@@ -669,20 +670,24 @@ export const FinancialSetup: React.FC<FinancialSetupProps> = ({
                     // blank instead of re-rendering back to "0".
                     value={customAmountDisplay !== null ? customAmountDisplay : customAmount}
                     disabled={editingCommitmentIsPaid}
-                    // BUG FIX (#2) — REFINED: type="number" doesn't support .select()
-                    // reliably across browsers/platforms. Instead, clear the field
-                    // completely on focus — when user taps, field becomes empty so they
-                    // can type the new value without any old digits hanging around.
-                    // (On desktop with keyboard, triple-click is the native fallback.)
+                    // P3-40: same approach as the per-row field (P3-37): tapping the field
+                    // no longer wipes the amount. It keeps showing the current amount,
+                    // selected so typing replaces it, and leaving it empty restores it.
                     onFocus={(e) => {
-                      setCustomAmountDisplay('');
-                      setCustomAmount(0);
+                      prevFormAmountRef.current = customAmount;
+                      setCustomAmountDisplay(String(Math.round(customAmount * 100) / 100));
+                      const t = e.target;
+                      requestAnimationFrame(() => { try { t.setSelectionRange(0, t.value.length); } catch { /* ignore */ } });
                     }}
                     onChange={e => {
                       setCustomAmountDisplay(e.target.value);
-                      setCustomAmount(lenientAmount(e.target.value));
+                      const v = lenientAmount(e.target.value);
+                      if (v > 0) setCustomAmount(v);
                     }}
-                    onBlur={() => setCustomAmountDisplay(null)}
+                    onBlur={() => {
+                      if (!(lenientAmount(customAmountDisplay ?? '') > 0)) setCustomAmount(prevFormAmountRef.current);
+                      setCustomAmountDisplay(null);
+                    }}
                     placeholder="المبلغ"
                     min="0.01"
                     step="0.01"
