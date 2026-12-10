@@ -1750,7 +1750,9 @@ export const ManagementScreens: React.FC<ManagementScreensProps> = ({
         {togglePaidConfirmId && (() => {
           const tc = commitments.find(c => c.id === togglePaidConfirmId);
           if (!tc) return null;
-          const amt = showBalances ? formatMoney(tc.amount, lang, currency) : '•••';
+          // P3-39: on undo, name the amount of the recorded payment (what is really removed).
+          const linkedTx = tc.paid && tc.linkedTxId ? (transactions || []).find((t: any) => t.id === tc.linkedTxId) : undefined;
+          const amt = showBalances ? formatMoney(linkedTx ? linkedTx.amount : tc.amount, lang, currency) : '•••';
           const name = isAr ? tc.titleAr : tc.titleEn;
           return (
             <div className="fixed inset-0 bg-[#020b09]/90 z-50 flex items-center justify-center p-4" data-testid="toggle-paid-confirm" onKeyDown={e => { if (e.key === 'Escape') setTogglePaidConfirmId(null); }}>

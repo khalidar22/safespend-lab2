@@ -117,6 +117,7 @@ export const FinancialSetup: React.FC<FinancialSetupProps> = ({
   const [editingAmountRowId, setEditingAmountRowId] = useState<string | null>(null);
   const [editingAmountRowValue, setEditingAmountRowValue] = useState('');
   const prevRowAmountRef = useRef<number>(0); // P3-37
+  const editingCommitmentIsPaid = !!editingCommitmentId && commitments.some(c => c.id === editingCommitmentId && c.paid); // P3-39
   const [customAmountDisplay, setCustomAmountDisplay] = useState<string | null>(null);
   const handleToggleCommitment = (id: string) => {
     const target = commitments.find(c => c.id === id);
@@ -174,7 +175,8 @@ export const FinancialSetup: React.FC<FinancialSetupProps> = ({
         ...c,
         titleEn: customTitleEn || customTitleAr,
         titleAr: customTitleAr || customTitleEn,
-        amount: customAmount,
+        // P3-39: never change the amount of a paid commitment (its recorded payment keeps the old one).
+        amount: c.paid ? c.amount : customAmount,
         dueDate: customDay,
       } : c));
     } else {
@@ -406,6 +408,11 @@ export const FinancialSetup: React.FC<FinancialSetupProps> = ({
                           display only. */}
                       {isAr ? `يستحق في يوم ${parseInt(comm.dueDate, 10)}` : `Due on Day ${parseInt(comm.dueDate, 10)}`}
                     </div>
+                    {comm.paid && (
+                      <div className="text-[9px] text-amber-400/90" data-testid={`paid-amount-locked-${comm.id}`}>
+                        {isAr ? 'المبلغ مقفل لأنه مدفوع. تراجع عن السداد لتغييره.' : 'Amount is locked while paid. Undo the payment to change it.'}
+                      </div>
+                    )}
                   </div>
                 </div>
 
@@ -419,6 +426,11 @@ export const FinancialSetup: React.FC<FinancialSetupProps> = ({
                       // so typing replaces it); otherwise the saved amount. P3-37: the
                       // saved amount is never wiped on focus.
                       value={editingAmountRowId === comm.id ? editingAmountRowValue : comm.amount}
+                      // P3-39: a paid commitment's amount is locked (its payment was recorded
+                      // with this amount); undo the payment first to change it.
+                      disabled={comm.paid}
+                      aria-label={isAr ? `مبلغ ${comm.titleAr}` : `Amount of ${comm.titleEn}`}
+                      title={comm.paid ? (isAr ? 'تراجع عن السداد لتغيير المبلغ' : 'Undo the payment to change the amount') : undefined}
                       onFocus={(e) => {
                         // P3-37: do NOT wipe the saved amount on focus (a stray tap used to
                         // zero it with no way to see the old value). Keep showing the current
@@ -445,7 +457,7 @@ export const FinancialSetup: React.FC<FinancialSetupProps> = ({
                         }
                         setEditingAmountRowId(null);
                       }}
-                      className="w-14 bg-slate-950 border border-emerald-900/60 rounded px-1.5 py-1 text-center font-mono font-bold text-xs text-emerald-400 focus:outline-none focus:border-emerald-500"
+                      className={`w-14 bg-slate-950 border border-emerald-900/60 rounded px-1.5 py-1 text-center font-mono font-bold text-xs text-emerald-400 focus:outline-none focus:border-emerald-500 ${comm.paid ? 'opacity-60 cursor-not-allowed' : ''}`}
                     />
                   </div>
 
@@ -543,7 +555,9 @@ export const FinancialSetup: React.FC<FinancialSetupProps> = ({
           {togglePaidConfirmId && (() => {
             const tc = commitments.find(c => c.id === togglePaidConfirmId);
             if (!tc) return null;
-            const amt = showBalances ? formatMoney(tc.amount, lang, currency) : '•••';
+            // P3-39: on undo, name the amount of the recorded payment (what is really removed).
+            const linkedTx = tc.paid && tc.linkedTxId ? transactions.find(t => t.id === tc.linkedTxId) : undefined;
+            const amt = showBalances ? formatMoney(linkedTx ? linkedTx.amount : tc.amount, lang, currency) : '•••';
             const name = isAr ? tc.titleAr : tc.titleEn;
             return (
               <div className="fixed inset-0 bg-[#020b09]/90 z-50 flex items-center justify-center p-4" data-testid="setup-toggle-paid-confirm" onKeyDown={e => { if (e.key === 'Escape') setTogglePaidConfirmId(null); }}>
@@ -650,6 +664,7 @@ export const FinancialSetup: React.FC<FinancialSetupProps> = ({
                     // instead of customAmount, so the field stays visibly
                     // blank instead of re-rendering back to "0".
                     value={customAmountDisplay !== null ? customAmountDisplay : customAmount}
+                    disabled={editingCommitmentIsPaid}
                     // BUG FIX (#2) — REFINED: type="number" doesn't support .select()
                     // reliably across browsers/platforms. Instead, clear the field
                     // completely on focus — when user taps, field becomes empty so they
@@ -667,9 +682,14 @@ export const FinancialSetup: React.FC<FinancialSetupProps> = ({
                     placeholder="المبلغ"
                     min="0.01"
                     step="0.01"
-                    className="bg-[#030d0a] border border-emerald-950 px-2 py-1.5 rounded text-[10px] text-white font-mono"
+                    className={`bg-[#030d0a] border border-emerald-950 px-2 py-1.5 rounded text-[10px] text-white font-mono ${editingCommitmentIsPaid ? 'opacity-60 cursor-not-allowed' : ''}`}
                     required
                   />
+                  {editingCommitmentIsPaid && (
+                    <span className="text-[9px] text-amber-400/90 px-1" data-testid="form-amount-locked">
+                      {isAr ? 'المبلغ مقفل لأنه مدفوع. تراجع عن السداد لتغييره.' : 'Amount is locked while paid. Undo the payment to change it.'}
+                    </span>
+                  )}
                   {customAmountError && (
                     <p className="text-[9px] text-rose-400 font-bold">{customAmountError}</p>
                   )}

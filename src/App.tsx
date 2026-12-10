@@ -741,7 +741,11 @@ export default function App() {
 
   // Helper sums for dashboard
   const upcomingSum = commitments.filter(c => !c.paid).reduce((sum, c) => sum + c.amount, 0) + sumCarriedCommitments(commitments) + sumReservedInstallments(installments);
-  const paidSum = commitments.filter(c => c.paid).reduce((sum, c) => sum + c.amount, 0);
+  // P3-39: a paid commitment counts as what was actually recorded (its linked transaction), so the card always matches «العمليات».
+  const paidSum = commitments.filter(c => c.paid).reduce((sum, c) => {
+    const tx = c.linkedTxId ? transactions.find(t => t.id === c.linkedTxId) : undefined;
+    return sum + (tx ? tx.amount : c.amount);
+  }, 0);
 
   // P1-05: set (or clear with null) the optional current balance. The adjustment is the
   // gap between the entered balance and what the app currently calculates.
