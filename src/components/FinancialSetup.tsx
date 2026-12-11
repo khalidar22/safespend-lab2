@@ -82,7 +82,7 @@ export const FinancialSetup: React.FC<FinancialSetupProps> = ({
   const [showAddCustom, setShowAddCustom] = useState(false);
   const [customTitleEn, setCustomTitleEn] = useState('');
   const [customTitleAr, setCustomTitleAr] = useState('');
-  const [customAmount, setCustomAmount] = useState<number>(100);
+  const [customAmount, setCustomAmount] = useState<number>(0); // P3-43: 0 = empty field (placeholder «مثال: 100»), never a hidden default
   const [customDay, setCustomDay] = useState('25');
   // M18 fix: the Amount field's `required` attribute only stops an EMPTY
   // submission — it does nothing for 0 or a negative number, and the form's
@@ -92,6 +92,7 @@ export const FinancialSetup: React.FC<FinancialSetupProps> = ({
   // commitment that would then subtract a non-positive amount from every
   // "available today" calculation.
   const [customAmountError, setCustomAmountError] = useState('');
+  const [customNameError, setCustomNameError] = useState(''); // P3-43: the old silent return when no name was typed
   // Bug fix (#3): previously an existing commitment could only have its
   // amount changed inline — its name and due date were permanently locked
   // once added (the only "fix" was deleting it and re-adding from scratch,
@@ -155,18 +156,41 @@ export const FinancialSetup: React.FC<FinancialSetupProps> = ({
     }
   };
 
+  // P3-42/P3-43: one place that clears the add/edit form, so Cancel / a new «إضافة» / a suggestion never
+  // inherits the values of a commitment that was being edited, and the amount starts empty.
+  const resetCustomForm = () => {
+    setEditingCommitmentId(null);
+    setCustomTitleEn('');
+    setCustomTitleAr('');
+    setCustomAmount(0);
+    setCustomDay('25');
+    setCustomAmountError('');
+    setCustomNameError('');
+    setCustomAmountDisplay(null);
+  };
+
   const handleAddCustomCommitment = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!customTitleEn && !customTitleAr) return;
+    if (!customTitleEn && !customTitleAr) {
+      setCustomNameError(isAr ? "اكتب اسم الالتزام أولاً." : "Enter the commitment name first.");
+      return;
+    }
+    setCustomNameError('');
 
     // M18 fix: reject 0, negative, or non-finite amounts before adding the
     // commitment — the "required" attribute alone lets these through.
-    if (!Number.isFinite(customAmount) || customAmount <= 0) {
-      setCustomAmountError(isAr
-        ? "يجب أن يكون المبلغ رقماً أكبر من صفر."
-        : "The amount must be a number greater than zero.");
+    // P3-43: the field starts empty, so we validate what is actually typed (not a stale stored value),
+    // show our own message in the app language, and skip the check for a PAID row (its amount is locked).
+    const editingPaid = !!editingCommitmentId && commitments.some(c => c.id === editingCommitmentId && c.paid);
+    const typed = customAmountDisplay !== null ? lenientAmount(customAmountDisplay) : customAmount;
+    if (!editingPaid && (!Number.isFinite(typed) || typed <= 0)) {
+      setCustomAmountError(
+        customAmountDisplay === '' || (customAmountDisplay === null && !(customAmount > 0))
+          ? (isAr ? "اكتب المبلغ أولاً." : "Enter the amount first.")
+          : (isAr ? "يجب أن يكون المبلغ رقماً أكبر من صفر." : "The amount must be a number greater than zero."));
       return;
     }
+    if (!editingPaid) setCustomAmount(typed);
     setCustomAmountError('');
 
     // Bug fix (#3): when editingCommitmentId is set, update that commitment
@@ -179,7 +203,7 @@ export const FinancialSetup: React.FC<FinancialSetupProps> = ({
         titleEn: customTitleEn || customTitleAr,
         titleAr: customTitleAr || customTitleEn,
         // P3-39: never change the amount of a paid commitment (its recorded payment keeps the old one).
-        amount: c.paid ? c.amount : customAmount,
+        amount: c.paid ? c.amount : typed,
         dueDate: customDay,
       } : c));
     } else {
@@ -187,7 +211,7 @@ export const FinancialSetup: React.FC<FinancialSetupProps> = ({
         id: `custom-comm-${Date.now()}`,
         titleEn: customTitleEn || customTitleAr,
         titleAr: customTitleAr || customTitleEn,
-        amount: customAmount,
+        amount: typed,
         dueDate: customDay,
         paid: false,
         category: 'utility'
@@ -195,12 +219,7 @@ export const FinancialSetup: React.FC<FinancialSetupProps> = ({
       setCommitments(prev => [...prev, newComm]);
     }
 
-    setEditingCommitmentId(null);
-    setCustomTitleEn('');
-    setCustomTitleAr('');
-    setCustomAmount(100);
-    setCustomDay('25');
-    setCustomAmountError('');
+    resetCustomForm();
     setShowAddCustom(false);
   };
 
@@ -228,10 +247,9 @@ export const FinancialSetup: React.FC<FinancialSetupProps> = ({
   // (handleAddCustomCommitment) — one single source of truth for adding any
   // commitment, suggested or custom.
   const handleSelectSuggestedCommitment = (s: { titleEn: string; titleAr: string; category: string }) => {
-    setEditingCommitmentId(null);
+    resetCustomForm();
     setCustomTitleEn(s.titleEn);
     setCustomTitleAr(s.titleAr);
-    setCustomAmountError('');
     setShowAddCustom(true);
   };
 
@@ -512,7 +530,7 @@ export const FinancialSetup: React.FC<FinancialSetupProps> = ({
                       // the (now stale) edit form instead of leaving it open
                       // pointed at a commitment that no longer exists.
                       if (editingCommitmentId === comm.id) {
-                        setEditingCommitmentId(null);
+                        resetCustomForm();
                         setShowAddCustom(false);
                       }
                     }}
@@ -594,14 +612,14 @@ export const FinancialSetup: React.FC<FinancialSetupProps> = ({
           {/* Add custom commitment trigger */}
           {!showAddCustom ? (
             <button
-              onClick={() => { setEditingCommitmentId(null); setCustomAmountError(''); setShowAddCustom(true); }}
+              onClick={() => { resetCustomForm(); setShowAddCustom(true); }}
               className="mt-3 py-2 w-full border border-dashed border-emerald-800/50 hover:border-emerald-500 hover:bg-[#061d19]/20 transition-all text-emerald-400 text-[11px] font-bold rounded-xl flex items-center justify-center gap-1"
             >
               <Plus size={12} />
               <span>{isAr ? "إضافة التزام آخر +" : "+ Add Custom Bill"}</span>
             </button>
           ) : (
-            <form onSubmit={handleAddCustomCommitment} className="mt-3 p-3 bg-[#051411] border border-emerald-500/20 rounded-xl flex flex-col gap-2">
+            <form noValidate onSubmit={handleAddCustomCommitment} className="mt-3 p-3 bg-[#051411] border border-emerald-500/20 rounded-xl flex flex-col gap-2">
               {/* Bug fix (#3): the form's own heading makes it explicit
                   whether this submit will update the tapped commitment or
                   create a new one — important since it's the exact same
@@ -668,36 +686,39 @@ export const FinancialSetup: React.FC<FinancialSetupProps> = ({
                     // tracked typed string (which can be genuinely empty)
                     // instead of customAmount, so the field stays visibly
                     // blank instead of re-rendering back to "0".
-                    value={customAmountDisplay !== null ? customAmountDisplay : customAmount}
+                    value={customAmountDisplay !== null ? customAmountDisplay : (customAmount > 0 ? customAmount : '')}
                     disabled={editingCommitmentIsPaid}
                     // P3-40: same approach as the per-row field (P3-37): tapping the field
                     // no longer wipes the amount. It keeps showing the current amount,
                     // selected so typing replaces it, and leaving it empty restores it.
                     onFocus={(e) => {
                       prevFormAmountRef.current = customAmount;
-                      setCustomAmountDisplay(String(Math.round(customAmount * 100) / 100));
+                      setCustomAmountDisplay(customAmount > 0 ? String(Math.round(customAmount * 100) / 100) : '');
                       const t = e.target;
                       requestAnimationFrame(() => { try { t.setSelectionRange(0, t.value.length); } catch { /* ignore */ } });
                     }}
                     onChange={e => {
                       setCustomAmountDisplay(e.target.value);
                       const v = lenientAmount(e.target.value);
-                      if (v > 0) setCustomAmount(v);
+                      if (v > 0) { setCustomAmount(v); setCustomAmountError(''); }
                     }}
                     onBlur={() => {
                       if (!(lenientAmount(customAmountDisplay ?? '') > 0)) setCustomAmount(prevFormAmountRef.current);
                       setCustomAmountDisplay(null);
                     }}
-                    placeholder="المبلغ"
+                    placeholder={isAr ? "مثال: 100" : "e.g. 100"}
                     min="0.01"
                     step="0.01"
-                    className={`bg-[#030d0a] border border-emerald-950 px-2 py-1.5 rounded text-[10px] text-white font-mono ${editingCommitmentIsPaid ? 'opacity-60 cursor-not-allowed' : ''}`}
-                    required
+                    className={`bg-[#030d0a] border border-emerald-950 px-2 py-1.5 rounded text-[10px] text-white font-mono placeholder:text-slate-500/70 placeholder:font-normal ${editingCommitmentIsPaid ? 'opacity-60 cursor-not-allowed' : ''}`}
+                    aria-invalid={customAmountError ? true : undefined}
                   />
                   {editingCommitmentIsPaid && (
                     <span className="text-[9px] text-amber-400/90 px-1" data-testid="form-amount-locked">
                       {isAr ? 'المبلغ مقفل لأنه مدفوع. تراجع عن السداد لتغييره.' : 'Amount is locked while paid. Undo the payment to change it.'}
                     </span>
+                  )}
+                  {customNameError && (
+                    <p className="text-[9px] text-rose-400 font-bold" data-testid="custom-name-error">{customNameError}</p>
                   )}
                   {customAmountError && (
                     <p className="text-[9px] text-rose-400 font-bold">{customAmountError}</p>
@@ -711,7 +732,7 @@ export const FinancialSetup: React.FC<FinancialSetupProps> = ({
                     type="text" 
                     value={customDay}
                     onChange={e => setCustomDay(e.target.value)}
-                    placeholder="مثال: 25" 
+                    placeholder={isAr ? "مثال: 25" : "e.g. 25"} 
                     className="bg-[#030d0a] border border-emerald-950 px-2 py-1.5 rounded text-[10px] text-white font-mono"
                   />
                 </div>
@@ -719,7 +740,7 @@ export const FinancialSetup: React.FC<FinancialSetupProps> = ({
               <div className="flex gap-2 mt-1">
                 <button
                   type="button"
-                  onClick={() => { setEditingCommitmentId(null); setCustomAmountError(''); setShowAddCustom(false); }}
+                  onClick={() => { resetCustomForm(); setShowAddCustom(false); }}
                   className="px-2 py-1 bg-rose-950/30 text-rose-400 text-[9px] font-bold rounded hover:bg-rose-900/20"
                 >
                   {isAr ? "إلغاء" : "Cancel"}
