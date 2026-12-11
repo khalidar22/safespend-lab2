@@ -1430,10 +1430,10 @@ export const ExpenseAndLeakageScreens: React.FC<ExpenseAndLeakageScreensProps> =
           <div className="text-4xl font-extrabold text-white tracking-tight font-display">
             {showBalances ? `${availableToday.toFixed(2)}` : '••••'}
           </div>
-          <p className="text-xs text-slate-400 mt-4 leading-normal">
-            {isAr 
-              ? "هذا المبلغ محسوب بدقة بعد استقطاع الالتزامات من دخلك الشهري وتقسيم المتبقي بالتساوي على الأيام المتبقية حتى الراتب."
-              : "Calculated by subtracting fixed bills from your salary, and dividing the leftover cash by the days remaining until payday."}
+          <p className="text-xs text-slate-300 mt-4 leading-relaxed" data-testid="daily-limit-intro">
+            {isAr
+              ? <>هذا المبلغ محسوب بدقة <span className="text-emerald-300 font-semibold" data-testid="daily-limit-key-1">بعد استقطاع الالتزامات</span> من دخلك الشهري وتقسيم المتبقي بالتساوي على <span className="text-emerald-300 font-semibold" data-testid="daily-limit-key-2">الأيام المتبقية حتى الراتب</span>.</>
+              : <>Calculated by <span className="text-emerald-300 font-semibold" data-testid="daily-limit-key-1">subtracting fixed bills</span> from your salary, and dividing the leftover cash by the <span className="text-emerald-300 font-semibold" data-testid="daily-limit-key-2">days remaining until payday</span>.</>}
           </p>
         </div>
 
@@ -1475,8 +1475,8 @@ export const ExpenseAndLeakageScreens: React.FC<ExpenseAndLeakageScreensProps> =
 
           {spentBeforeTodayForBreakdown > 0 && (
             <div className="flex justify-between items-center py-1.5 border-b border-emerald-950/40" data-testid="spent-before-row">
-              <span className="text-slate-400">{isAr ? "ما صُرف ودُفع في هذه الدورة (عدا مصروفات اليوم) (-)" : "Spent & Paid This Cycle, Excluding Today's Spending (-)"}</span>
-              <span className="font-bold font-mono text-rose-400">-{showBalances ? formatMoney(spentBeforeTodayForBreakdown, lang, currency) : '•••'}</span>
+              <span className="text-slate-400">{isAr ? "ما صُرف ودُفع (عدا اليوم) (-)" : "Spent & Paid (Excl. Today) (-)"}</span>
+              <span className="font-bold font-mono text-rose-400 whitespace-nowrap shrink-0">-{showBalances ? formatMoney(spentBeforeTodayForBreakdown, lang, currency) : '•••'}</span>
             </div>
           )}
 
