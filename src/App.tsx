@@ -1853,19 +1853,21 @@ export default function App() {
                 {/* Home */}
                 <button 
                   onClick={() => setActiveScreen('dashboard')}
-                  className={`flex flex-col items-center gap-0.5 transition-colors cursor-pointer ${activeScreen === 'dashboard' ? 'text-emerald-400' : 'text-slate-500'}`}
+                  aria-current={activeScreen === 'dashboard' ? 'page' : undefined}
+                  className={`flex flex-col items-center justify-center gap-0.5 min-w-[48px] min-h-[48px] transition-colors cursor-pointer ${activeScreen === 'dashboard' ? 'text-emerald-400' : 'text-slate-400'}`}
                 >
                   <Smartphone size={18} />
-                  <span className="text-[8px] font-bold tracking-tight">{isAr ? "الرئيسية" : "Home"}</span>
+                  <span className="text-[10px] font-bold tracking-tight">{isAr ? "الرئيسية" : "Home"}</span>
                 </button>
 
                 {/* Envelopes */}
                 <button 
                   onClick={() => setActiveScreen('boxes')}
-                  className={`flex flex-col items-center gap-0.5 transition-colors cursor-pointer ${activeScreen === 'boxes' ? 'text-emerald-400' : 'text-slate-500'}`}
+                  aria-current={activeScreen === 'boxes' ? 'page' : undefined}
+                  className={`flex flex-col items-center justify-center gap-0.5 min-w-[48px] min-h-[48px] transition-colors cursor-pointer ${activeScreen === 'boxes' ? 'text-emerald-400' : 'text-slate-400'}`}
                 >
                   <Coins size={18} />
-                  <span className="text-[8px] font-bold tracking-tight">{isAr ? "الفئات" : "Categories"}</span>
+                  <span className="text-[10px] font-bold tracking-tight">{isAr ? "الفئات" : "Categories"}</span>
                 </button>
 
                 {/* Floating Add (Glowing centerpiece) */}
@@ -1873,6 +1875,7 @@ export default function App() {
                   onClick={() => setActiveScreen('add_expense')}
                   className="w-12 h-12 rounded-full bg-emerald-500 flex items-center justify-center text-[#030d0a] shadow-lg shadow-emerald-500/20 hover:bg-emerald-400 hover:scale-105 active:scale-95 transition-all glow-emerald-strong cursor-pointer shrink-0"
                   title={isAr ? "إضافة مصروف" : "Add Expense"}
+                  aria-label={isAr ? "إضافة مصروف" : "Add Expense"}
                 >
                   <Plus size={24} className="stroke-[3]" />
                 </button>
@@ -1880,19 +1883,21 @@ export default function App() {
                 {/* Operations Ledger */}
                 <button 
                   onClick={() => setActiveScreen('history')}
-                  className={`flex flex-col items-center gap-0.5 transition-colors cursor-pointer ${activeScreen === 'history' ? 'text-emerald-400' : 'text-slate-500'}`}
+                  aria-current={activeScreen === 'history' ? 'page' : undefined}
+                  className={`flex flex-col items-center justify-center gap-0.5 min-w-[48px] min-h-[48px] transition-colors cursor-pointer ${activeScreen === 'history' ? 'text-emerald-400' : 'text-slate-400'}`}
                 >
                   <History size={18} />
-                  <span className="text-[8px] font-bold tracking-tight">{isAr ? "العمليات" : "Ledger"}</span>
+                  <span className="text-[10px] font-bold tracking-tight">{isAr ? "العمليات" : "Ledger"}</span>
                 </button>
 
                 {/* More / Settings */}
                 <button 
                   onClick={() => setActiveScreen('settings')}
-                  className={`flex flex-col items-center gap-0.5 transition-colors cursor-pointer ${activeScreen === 'settings' ? 'text-emerald-400' : 'text-slate-500'}`}
+                  aria-current={activeScreen === 'settings' ? 'page' : undefined}
+                  className={`flex flex-col items-center justify-center gap-0.5 min-w-[48px] min-h-[48px] transition-colors cursor-pointer ${activeScreen === 'settings' ? 'text-emerald-400' : 'text-slate-400'}`}
                 >
                   <Settings size={18} />
-                  <span className="text-[8px] font-bold tracking-tight">{isAr ? "المزيد" : "Settings"}</span>
+                  <span className="text-[10px] font-bold tracking-tight">{isAr ? "المزيد" : "Settings"}</span>
                 </button>
               </nav>
             )}

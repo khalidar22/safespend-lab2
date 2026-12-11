@@ -2631,7 +2631,8 @@ export const ManagementScreens: React.FC<ManagementScreensProps> = ({
           <button
             type="button"
             onClick={() => setReportsCyclesAgo(prev => prev + 1)}
-            className="p-1.5 rounded-lg text-emerald-400 hover:bg-emerald-900/30 transition-all"
+            aria-label={isAr ? "الدورة السابقة" : "Previous cycle"}
+            className="flex items-center justify-center min-w-[44px] min-h-[44px] rounded-lg text-emerald-400 hover:bg-emerald-900/30 transition-all"
             title={isAr ? "الدورة السابقة" : "Previous cycle"}
           >
             {isAr ? <ChevronLeft size={16} /> : <ChevronRight size={16} />}
@@ -2641,7 +2642,8 @@ export const ManagementScreens: React.FC<ManagementScreensProps> = ({
             type="button"
             onClick={() => setReportsCyclesAgo(prev => Math.max(0, prev - 1))}
             disabled={reportsCyclesAgo === 0}
-            className="p-1.5 rounded-lg text-emerald-400 hover:bg-emerald-900/30 transition-all disabled:opacity-30 disabled:cursor-not-allowed disabled:hover:bg-transparent"
+            aria-label={isAr ? "الدورة التالية" : "Next cycle"}
+            className="flex items-center justify-center min-w-[44px] min-h-[44px] rounded-lg text-emerald-400 hover:bg-emerald-900/30 transition-all disabled:opacity-30 disabled:cursor-not-allowed disabled:hover:bg-transparent"
             title={isAr ? "الدورة التالية" : "Next cycle"}
           >
             {isAr ? <ChevronRight size={16} /> : <ChevronLeft size={16} />}

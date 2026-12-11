@@ -448,10 +448,7 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
               
               {/* Inner Text */}
               <div className="absolute inset-0 flex flex-col items-center justify-center p-3 text-center">
-                <div className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">
-                  {isAr ? "الصرف الآمن" : "Safe Limit"}
-                </div>
-                <div className="flex flex-col items-center justify-center leading-none mt-1">
+                <div className="flex flex-col items-center justify-center leading-none">
                   {showBalances ? (
                     (() => {
                       const formatted = formatMoney(availableToday, lang, currency);
@@ -468,32 +465,43 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
                       // beyond the smallest font tier, the ring itself never breaks —
                       // worst case the number truncates with "…" instead of spilling
                       // outside the circle.
+                      // P3-04: the whole part is the hero (bigger); the cents are smaller so
+                      // the number reads as one clear figure. The digits themselves are unchanged.
+                      const dotIdx = numberPart.indexOf('.');
+                      const intPart = dotIdx === -1 ? numberPart : numberPart.slice(0, dotIdx);
+                      const decPart = dotIdx === -1 ? '' : numberPart.slice(dotIdx);
                       const len = numberPart.length;
-                      let sizeClass = 'text-3xl';
+                      const intLen = intPart.length;
+                      let sizeClass = 'text-4xl';
                       if (len > 14) {
                         sizeClass = 'text-sm';
                       } else if (len > 11) {
                         sizeClass = 'text-base';
                       } else if (len > 8) {
                         sizeClass = 'text-xl';
-                      } else if (len > 5) {
+                      } else if (intLen > 6) {
                         sizeClass = 'text-2xl';
+                      } else if (intLen > 3) {
+                        sizeClass = 'text-3xl';
                       }
 
                       return (
                         <>
                           <span
-                            className={`${sizeClass} font-extrabold text-white tracking-tight font-mono whitespace-nowrap transition-all max-w-[112px] overflow-hidden text-ellipsis`}
+                            dir="ltr"
+                            className="font-extrabold text-white tracking-tight font-mono whitespace-nowrap transition-all max-w-[120px] overflow-hidden text-ellipsis"
                             title={formatted}
+                            data-testid="home-hero-number"
                           >
-                            {numberPart}
+                            <span className={sizeClass}>{intPart}</span>
+                            {decPart && <span className={`${len > 11 ? 'text-xs' : 'text-base'} font-bold text-slate-300`}>{decPart}</span>}
                           </span>
                           <span className="text-[11px] text-emerald-400 font-bold mt-1">{currencyPart}</span>
                         </>
                       );
                     })()
                   ) : (
-                    <span className="text-3xl font-extrabold text-white tracking-tight font-mono">••••</span>
+                    <span className="text-4xl font-extrabold text-white tracking-tight font-mono">••••</span>
                   )}
                 </div>
               </div>

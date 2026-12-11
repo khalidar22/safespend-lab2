@@ -310,7 +310,7 @@ export const CoachMarksTour: React.FC<CoachMarksTourProps> = ({
           type="button"
           onClick={onFinish}
           aria-label={isAr ? 'تخطي الجولة' : 'Skip tour'}
-          className="text-slate-500 hover:text-slate-300 transition-colors cursor-pointer"
+          className="flex items-center justify-center min-w-[44px] min-h-[44px] -m-3.5 text-slate-400 hover:text-slate-200 transition-colors cursor-pointer"
         >
           <X size={14} />
         </button>
