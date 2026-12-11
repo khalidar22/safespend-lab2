@@ -1402,6 +1402,18 @@ export const ExpenseAndLeakageScreens: React.FC<ExpenseAndLeakageScreensProps> =
     // to the number shown above.
     const dailyBase = todaysDailyBaseForBreakdown;
     const spentToday = spentTodayForBreakdown;
+    // P3-53: the sign lives on the amount only (labels carry no operator symbols);
+    // screen readers get a word instead of the glyph. A zero amount shows no sign.
+    const signedAmt = (value: number, kind: 'plus' | 'minus', color: string) => {
+      const hasSign = showBalances && Math.round(value * 100) !== 0;
+      return (
+        <span dir="ltr" className={`font-bold font-mono whitespace-nowrap shrink-0 ${color}`}>
+          {hasSign && <span aria-hidden="true">{kind === 'plus' ? '+' : '\u2212'}</span>}
+          {hasSign && <span className="sr-only">{kind === 'plus' ? (isAr ? 'إضافة ' : 'plus ') : (isAr ? 'خصم ' : 'minus ')}</span>}
+          {showBalances ? formatMoney(value, lang, currency) : '•••'}
+        </span>
+      );
+    };
 
     return (
       <div className="flex flex-col h-full bg-[#030d0a] text-slate-100 p-5 overflow-y-auto overflow-x-hidden pb-24" dir={isAr ? 'rtl' : 'ltr'}>
@@ -1444,74 +1456,87 @@ export const ExpenseAndLeakageScreens: React.FC<ExpenseAndLeakageScreensProps> =
         <div className="bg-[#051613] rounded-2xl border border-emerald-950 p-4 flex flex-col gap-3 text-xs">
           <div className="flex justify-between items-center py-1.5 border-b border-emerald-950/40">
             <span className="text-slate-400">{isAr ? "الدخل الشهري المقيد" : "Assigned Monthly Income"}</span>
-            <span dir="ltr" className="font-bold font-mono text-white">{showBalances ? formatMoney(userSalary, lang, currency) : '•••'}</span>
+            <span dir="ltr" className="font-bold font-mono text-white whitespace-nowrap">{showBalances ? formatMoney(userSalary, lang, currency) : '•••'}</span>
           </div>
 
           {otherIncomeForBreakdown.counted > 0 && (
             <div className="flex justify-between items-center py-1.5 border-b border-emerald-950/40" data-testid="other-income-row">
-              <span className="text-slate-400">{isAr ? "دخل آخر (+)" : "Other Income (+)"}</span>
-              <span className="font-bold font-mono text-emerald-400" dir="ltr">+{showBalances ? formatMoney(otherIncomeForBreakdown.counted, lang, currency) : '•••'}</span>
+              <span className="text-slate-400">{isAr ? "دخل آخر" : "Other Income"}</span>
+              {signedAmt(otherIncomeForBreakdown.counted, 'plus', 'text-emerald-400')}
             </div>
           )}
 
           <div className="flex justify-between items-center py-1.5 border-b border-emerald-950/40">
-            <span className="text-slate-400">{isAr ? "الالتزامات المحجوزة (-)" : "Bills Locked (-)"}</span>
-            <span className="font-bold font-mono text-amber-500" dir="ltr">-{showBalances ? formatMoney(unpaidCommitmentsSum, lang, currency) : '•••'}</span>
+            <span className="text-slate-400">{isAr ? "الالتزامات المحجوزة" : "Bills Locked"}</span>
+            {signedAmt(unpaidCommitmentsSum, 'minus', 'text-amber-500')}
           </div>
 
           {carriedReservedSum > 0 && (
             <div className="flex justify-between items-center py-1.5 border-b border-emerald-950/40" data-testid="carried-reserved-row">
-              <span className="text-slate-400">{isAr ? "التزامات متأخرة محجوزة (-)" : "Overdue Bills Locked (-)"}</span>
-              <span className="font-bold font-mono text-amber-500" dir="ltr">-{showBalances ? formatMoney(carriedReservedSum, lang, currency) : '•••'}</span>
+              <span className="text-slate-400">{isAr ? "التزامات متأخرة محجوزة" : "Overdue Bills Locked"}</span>
+              {signedAmt(carriedReservedSum, 'minus', 'text-amber-500')}
             </div>
           )}
 
           {installmentsReservedSum > 0 && (
             <div className="flex justify-between items-center py-1.5 border-b border-emerald-950/40" data-testid="installments-reserved-row">
-              <span className="text-slate-400">{isAr ? "أقساط محجوزة (-)" : "Installments Locked (-)"}</span>
-              <span className="font-bold font-mono text-amber-500" dir="ltr">-{showBalances ? formatMoney(installmentsReservedSum, lang, currency) : '•••'}</span>
+              <span className="text-slate-400">{isAr ? "أقساط محجوزة" : "Installments Locked"}</span>
+              {signedAmt(installmentsReservedSum, 'minus', 'text-amber-500')}
             </div>
           )}
 
           {spentBeforeTodayForBreakdown > 0 && (
             <div className="flex justify-between items-center py-1.5 border-b border-emerald-950/40" data-testid="spent-before-row">
-              <span className="text-slate-400">{isAr ? "ما صُرف ودُفع (عدا اليوم) (-)" : "Spent & Paid (Excl. Today) (-)"}</span>
-              <span className="font-bold font-mono text-rose-400 whitespace-nowrap shrink-0" dir="ltr">-{showBalances ? formatMoney(spentBeforeTodayForBreakdown, lang, currency) : '•••'}</span>
+              <span className="text-slate-400">{isAr ? "ما صُرف ودُفع (عدا اليوم)" : "Spent & Paid (Excl. Today)"}</span>
+              {signedAmt(spentBeforeTodayForBreakdown, 'minus', 'text-rose-400')}
             </div>
           )}
 
           {balanceAdjForBreakdown !== 0 && (
             <div className="flex justify-between items-center py-1.5 border-b border-emerald-950/40" data-testid="balance-adj-row">
               <span className="text-slate-400">{isAr ? "تعديل الرصيد" : "Balance Adjustment"}</span>
-              <span dir="ltr" className={`font-bold font-mono whitespace-nowrap ${balanceAdjForBreakdown > 0 ? 'text-emerald-400' : 'text-amber-500'}`}>{balanceAdjForBreakdown > 0 ? '+' : '-'}{showBalances ? formatMoney(Math.abs(balanceAdjForBreakdown), lang, currency) : '•••'}</span>
+              {signedAmt(Math.abs(balanceAdjForBreakdown), balanceAdjForBreakdown > 0 ? 'plus' : 'minus', balanceAdjForBreakdown > 0 ? 'text-emerald-400' : 'text-amber-500')}
             </div>
           )}
 
           <div className="flex justify-between items-center py-1.5 border-b border-emerald-950/40">
-            <span className="text-slate-400">{isAr ? "تقسيم على الأيام المتبقية (/)" : "Divide by Days Left (/)"}</span>
-            <span className="font-bold font-mono text-white">{daysToSalary} {isAr ? "يوم" : "Days"}</span>
+            <span className="text-slate-400">{isAr ? "تقسيم على الأيام المتبقية" : "Divide by Days Left"}</span>
+            <span dir="ltr" className="font-bold font-mono text-white whitespace-nowrap">
+              <span aria-hidden="true">÷ </span>
+              <span className="sr-only">{isAr ? 'مقسوماً على ' : 'divided by '}</span>
+              {daysToSalary} {isAr ? "يوم" : "Days"}
+            </span>
           </div>
 
-          <div className="flex justify-between items-center py-1.5 border-b border-emerald-950/40">
-            <span className="text-slate-400">{isAr ? "= سقف اليوم قبل صرف اليوم" : "= Today's Ceiling Before Today's Spending"}</span>
-            <span dir="ltr" className="font-bold font-mono text-white">{showBalances ? formatMoney(dailyBase, lang, currency) : '•••'}</span>
+          <div className="flex justify-between items-center pt-2 pb-1.5 border-t border-emerald-500/20" data-testid="daily-limit-ceiling-row">
+            <span className="text-slate-200 font-semibold">{isAr ? "السقف اليومي" : "Daily Ceiling"}</span>
+            <span dir="ltr" className="font-bold font-mono text-white whitespace-nowrap">{showBalances ? formatMoney(dailyBase, lang, currency) : '•••'}</span>
           </div>
 
           <p className="text-xs text-slate-400 leading-relaxed -mt-1" data-testid="daily-limit-footnote">
             {isAr
-              ? "سقف اليوم ثابت: مصروف اليوم يخصم من المتاح فقط، لا من السقف."
-              : "Today's ceiling stays fixed: spending today reduces what's available, not the ceiling."}
+              ? "السقف ثابت طوال اليوم: ما تصرفه يُخصم من المتاح لا من السقف."
+              : "The ceiling stays fixed all day: what you spend reduces what's available, not the ceiling."}
           </p>
 
-          <div className="flex justify-between items-center py-1.5 border-b border-emerald-950/40">
-            <span className="text-slate-400">{isAr ? "المصروف فعلياً اليوم (-)" : "Spent Today (-)"}</span>
-            <span className="font-bold font-mono text-rose-400" dir="ltr">-{showBalances ? formatMoney(spentToday, lang, currency) : '•••'}</span>
+          <div className="flex justify-between items-center py-1.5 border-b border-emerald-950/40" data-testid="daily-limit-spent-today-row">
+            <span className="text-slate-400">{isAr ? "ما صرفته اليوم" : "Spent Today"}</span>
+            {spentToday > 0
+              ? signedAmt(spentToday, 'minus', 'text-rose-400')
+              : <span dir="ltr" className="font-bold font-mono text-slate-400 whitespace-nowrap">{showBalances ? formatMoney(0, lang, currency) : '•••'}</span>}
           </div>
 
           <div className="flex justify-between items-center pt-3 pb-1.5 border-t border-emerald-500/30" data-testid="daily-limit-result-row">
-            <span className="text-white font-bold">{isAr ? "= المتاح للإنفاق اليوم" : "= Available to Spend Today"}</span>
-            <span dir="ltr" className="font-bold font-mono text-emerald-400">{showBalances ? formatMoney(Math.max(0, dailyBase - spentToday), lang, currency) : '•••'}</span>
+            <span className="text-white font-bold">{isAr ? "المتاح للإنفاق اليوم" : "Available to Spend Today"}</span>
+            <span dir="ltr" className="font-bold font-mono text-emerald-400 whitespace-nowrap">{showBalances ? formatMoney(Math.max(0, dailyBase - spentToday), lang, currency) : '•••'}</span>
           </div>
+
+          {spentToday > dailyBase && (
+            <div className="flex justify-between items-center py-1.5" data-testid="daily-limit-overspent-row">
+              <span className="text-rose-400 font-semibold">{isAr ? "تجاوزت السقف بمقدار" : "Over the ceiling by"}</span>
+              <span dir="ltr" className="font-bold font-mono text-rose-400 whitespace-nowrap">{showBalances ? formatMoney(spentToday - dailyBase, lang, currency) : '•••'}</span>
+            </div>
+          )}
         </div>
 
         <button
