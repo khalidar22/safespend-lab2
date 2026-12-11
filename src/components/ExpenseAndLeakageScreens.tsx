@@ -1432,8 +1432,8 @@ export const ExpenseAndLeakageScreens: React.FC<ExpenseAndLeakageScreensProps> =
           </div>
           <p className="text-xs text-slate-300 mt-4 leading-relaxed" data-testid="daily-limit-intro">
             {isAr
-              ? <>هذا المبلغ محسوب بدقة <span className="text-emerald-300 font-semibold" data-testid="daily-limit-key-1">بعد استقطاع الالتزامات</span> من دخلك الشهري وتقسيم المتبقي بالتساوي على <span className="text-emerald-300 font-semibold" data-testid="daily-limit-key-2">الأيام المتبقية حتى الراتب</span>.</>
-              : <>Calculated by <span className="text-emerald-300 font-semibold" data-testid="daily-limit-key-1">subtracting fixed bills</span> from your salary, and dividing the leftover cash by the <span className="text-emerald-300 font-semibold" data-testid="daily-limit-key-2">days remaining until payday</span>.</>}
+              ? <>دخلك <span className="text-emerald-300 font-semibold" data-testid="daily-limit-key-1">بعد الالتزامات</span> والمصروفات، موزّعاً على <span className="text-emerald-300 font-semibold" data-testid="daily-limit-key-2">الأيام حتى الراتب</span>.</>
+              : <>Your money <span className="text-emerald-300 font-semibold" data-testid="daily-limit-key-1">after bills</span> and spending, split across <span className="text-emerald-300 font-semibold" data-testid="daily-limit-key-2">days until payday</span>.</>}
           </p>
         </div>
 
@@ -1497,6 +1497,12 @@ export const ExpenseAndLeakageScreens: React.FC<ExpenseAndLeakageScreensProps> =
             <span dir="ltr" className="font-bold font-mono text-white">{showBalances ? formatMoney(dailyBase, lang, currency) : '•••'}</span>
           </div>
 
+          <p className="text-xs text-slate-400 leading-relaxed -mt-1" data-testid="daily-limit-footnote">
+            {isAr
+              ? "سقف اليوم ثابت: مصروف اليوم يخصم من المتاح فقط، لا من السقف."
+              : "Today's ceiling stays fixed: spending today reduces what's available, not the ceiling."}
+          </p>
+
           <div className="flex justify-between items-center py-1.5 border-b border-emerald-950/40">
             <span className="text-slate-400">{isAr ? "المصروف فعلياً اليوم (-)" : "Spent Today (-)"}</span>
             <span className="font-bold font-mono text-rose-400" dir="ltr">-{showBalances ? formatMoney(spentToday, lang, currency) : '•••'}</span>
@@ -1507,13 +1513,6 @@ export const ExpenseAndLeakageScreens: React.FC<ExpenseAndLeakageScreensProps> =
             <span dir="ltr" className="font-bold font-mono text-emerald-400">{showBalances ? formatMoney(Math.max(0, dailyBase - spentToday), lang, currency) : '•••'}</span>
           </div>
         </div>
-
-        <p className="text-xs text-slate-400 mt-2 leading-relaxed" data-testid="daily-limit-footnote">
-          {isAr
-            ? "ملاحظة: سقف اليوم (قبل صرف اليوم) يُحسب مرة واحدة فقط عند بداية كل يوم من الرصيد المتبقي بعد خصم الالتزامات وما أُنفق قبل اليوم، ثم لا يتغيّر إلا في اليوم التالي — لهذا لا يهتز الرقم للأسفل كلما سجّلت مصروفاً جديداً اليوم."
-            : "Note: today's ceiling (before today's spending) is calculated once at the start of each day from what's left after bills and prior spending, then stays fixed until tomorrow — so it never shrinks retroactively as you log more expenses today."}
-        </p>
-
 
         <button
           type="button"
@@ -1527,9 +1526,9 @@ export const ExpenseAndLeakageScreens: React.FC<ExpenseAndLeakageScreensProps> =
         <div className="mt-4 p-4 rounded-xl bg-emerald-950/10 border border-emerald-950/60 flex items-start gap-2.5 text-xs text-slate-300 leading-relaxed">
           <Info size={18} className="text-emerald-400 shrink-0 mt-0.5" />
           <p>
-            {isAr 
-              ? "نصيحة ذكية: الصرف اليومي الأقل من حد الأمان يرحّل الفائض تلقائياً لليوم التالي ليزيد حد الصرف الخاص بك بأمان!" 
-              : "Smart advice: Staying below your daily safe ceiling rolls over the surplus to tomorrow, organically raising your daily cap!"}
+            {isAr
+              ? "ما لم تصرفه اليوم يُوزَّع على الأيام القادمة فيرتفع سقفها."
+              : "What you don't spend today is spread over the coming days, raising their ceiling."}
           </p>
         </div>
         <div className="h-24 shrink-0" />
