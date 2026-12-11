@@ -69,6 +69,8 @@ interface ExpenseAndLeakageScreensProps {
   // of recomputing a different (whole-month) formula that never matched it.
   todaysDailyBaseForBreakdown?: number;
   spentTodayForBreakdown?: number;
+  spentBeforeTodayForBreakdown?: number;
+  balanceAdjForBreakdown?: number;
   currency: string;
   showBalances: boolean;
   onAddExpenseFromForm: (amount: number, categoryEn: string, categoryAr: string, titleEn: string, titleAr: string, date: string, categoryId?: string) => void;
@@ -94,6 +96,8 @@ export const ExpenseAndLeakageScreens: React.FC<ExpenseAndLeakageScreensProps> =
   availableToday,
   todaysDailyBaseForBreakdown = 0,
   spentTodayForBreakdown = 0,
+  spentBeforeTodayForBreakdown = 0,
+  balanceAdjForBreakdown = 0,
   currency,
   showBalances,
   onAddExpenseFromForm,
@@ -1428,8 +1432,8 @@ export const ExpenseAndLeakageScreens: React.FC<ExpenseAndLeakageScreensProps> =
           </div>
           <p className="text-xs text-slate-400 mt-4 leading-normal">
             {isAr 
-              ? "هذا المبلغ محسوب بدقة بعد استقطاع الالتزامات من دخلك الشهري وتقسيم المتبقي بالتساوي على أيام الشهر."
-              : "Calculated by subtracting fixed bills from your salary, and dividing the leftover cash by the remaining days in the month."}
+              ? "هذا المبلغ محسوب بدقة بعد استقطاع الالتزامات من دخلك الشهري وتقسيم المتبقي بالتساوي على الأيام المتبقية حتى الراتب."
+              : "Calculated by subtracting fixed bills from your salary, and dividing the leftover cash by the days remaining until payday."}
           </p>
         </div>
 
@@ -1466,6 +1470,20 @@ export const ExpenseAndLeakageScreens: React.FC<ExpenseAndLeakageScreensProps> =
             <div className="flex justify-between items-center py-1.5 border-b border-emerald-950/40" data-testid="installments-reserved-row">
               <span className="text-slate-400">{isAr ? "أقساط محجوزة (-)" : "Installments Locked (-)"}</span>
               <span className="font-bold font-mono text-amber-500">-{showBalances ? formatMoney(installmentsReservedSum, lang, currency) : '•••'}</span>
+            </div>
+          )}
+
+          {spentBeforeTodayForBreakdown > 0 && (
+            <div className="flex justify-between items-center py-1.5 border-b border-emerald-950/40" data-testid="spent-before-row">
+              <span className="text-slate-400">{isAr ? "ما صُرف ودُفع في هذه الدورة (عدا مصروفات اليوم) (-)" : "Spent & Paid This Cycle, Excluding Today's Spending (-)"}</span>
+              <span className="font-bold font-mono text-rose-400">-{showBalances ? formatMoney(spentBeforeTodayForBreakdown, lang, currency) : '•••'}</span>
+            </div>
+          )}
+
+          {balanceAdjForBreakdown !== 0 && (
+            <div className="flex justify-between items-center py-1.5 border-b border-emerald-950/40" data-testid="balance-adj-row">
+              <span className="text-slate-400">{isAr ? "تعديل الرصيد" : "Balance Adjustment"}</span>
+              <span className={`font-bold font-mono ${balanceAdjForBreakdown > 0 ? 'text-emerald-400' : 'text-amber-500'}`}>{balanceAdjForBreakdown > 0 ? '+' : '-'}{showBalances ? formatMoney(Math.abs(balanceAdjForBreakdown), lang, currency) : '•••'}</span>
             </div>
           )}
 

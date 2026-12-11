@@ -282,6 +282,9 @@ export default function App() {
   // card show the real arithmetic instead of a different, mismatching one.
   const [todaysDailyBaseForBreakdown, setTodaysDailyBaseForBreakdown] = useState<number>(0);
   const [spentTodayForBreakdown, setSpentTodayForBreakdown] = useState<number>(0);
+  // P3-44: the two remaining terms of the daily-limit formula, so the explanation screen shows every line.
+  const [spentBeforeTodayForBreakdown, setSpentBeforeTodayForBreakdown] = useState<number>(0);
+  const [balanceAdjForBreakdown, setBalanceAdjForBreakdown] = useState<number>(0);
   const [daysToSalary, setDaysToSalary] = useState<number>(12);
   // Today's safe-to-spend ceiling is frozen once per day (rollover budgeting model,
   // matching real-world apps like BUDGT/Monefy/Spendersson): it's calculated ONCE at
@@ -740,6 +743,8 @@ export default function App() {
     // sums to `availableToday` instead of recomputing a different formula.
     setTodaysDailyBaseForBreakdown(parseFloat(currentDailyBase.toFixed(2)));
     setSpentTodayForBreakdown(parseFloat(spentToday.toFixed(2)));
+    setSpentBeforeTodayForBreakdown(parseFloat((spentBeforeToday + reservedPaidToday).toFixed(2)));
+    setBalanceAdjForBreakdown(parseFloat(balanceAdj.toFixed(2)));
     setOtherIncomeForBreakdown({ counted: otherIncome.counted, upcoming: otherIncome.upcoming });
   }, [userSalary, debouncedSalaryForFreeze, commitments, installments, goals, transactions, daysToSalary, salaryDay, lastResetCycleKey, balanceAdjust]);
 
@@ -1344,6 +1349,8 @@ export default function App() {
                   availableToday={availableToday}
                   todaysDailyBaseForBreakdown={todaysDailyBaseForBreakdown}
                   spentTodayForBreakdown={spentTodayForBreakdown}
+                  spentBeforeTodayForBreakdown={spentBeforeTodayForBreakdown}
+                  balanceAdjForBreakdown={balanceAdjForBreakdown}
                   otherIncomeForBreakdown={otherIncomeForBreakdown}
                   currency={currency}
                   showBalances={showBalances}
