@@ -1228,8 +1228,8 @@ export const ExpenseAndLeakageScreens: React.FC<ExpenseAndLeakageScreensProps> =
         <div className="bg-[#051613] p-1.5 rounded-2xl border border-emerald-950 flex justify-between items-center mb-4">
           <button 
             type="button"
-            onClick={isAr ? handleNextMonth : handlePrevMonth}
-            aria-label={isAr ? "الشهر التالي" : "Previous month"}
+            onClick={handlePrevMonth}
+            aria-label={isAr ? "الشهر السابق" : "Previous month"}
             className="flex items-center justify-center min-w-[44px] min-h-[44px] text-slate-400 hover:text-emerald-400 hover:bg-emerald-950/35 rounded-lg transition-colors cursor-pointer"
           >
             {isAr ? <ChevronRight size={16} /> : <ChevronLeft size={16} />}
@@ -1239,8 +1239,8 @@ export const ExpenseAndLeakageScreens: React.FC<ExpenseAndLeakageScreensProps> =
           </span>
           <button 
             type="button"
-            onClick={isAr ? handlePrevMonth : handleNextMonth}
-            aria-label={isAr ? "الشهر السابق" : "Next month"}
+            onClick={handleNextMonth}
+            aria-label={isAr ? "الشهر التالي" : "Next month"}
             className="flex items-center justify-center min-w-[44px] min-h-[44px] text-slate-400 hover:text-emerald-400 hover:bg-emerald-950/35 rounded-lg transition-colors cursor-pointer"
           >
             {isAr ? <ChevronLeft size={16} /> : <ChevronRight size={16} />}

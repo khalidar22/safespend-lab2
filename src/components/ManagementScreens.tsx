@@ -2635,7 +2635,7 @@ export const ManagementScreens: React.FC<ManagementScreensProps> = ({
             className="flex items-center justify-center min-w-[44px] min-h-[44px] rounded-lg text-emerald-400 hover:bg-emerald-900/30 transition-all"
             title={isAr ? "الدورة السابقة" : "Previous cycle"}
           >
-            {isAr ? <ChevronLeft size={16} /> : <ChevronRight size={16} />}
+            {isAr ? <ChevronRight size={16} /> : <ChevronLeft size={16} />}
           </button>
           <span className="text-[11px] font-bold text-slate-200 text-center flex-1">{curMonthYearStr}</span>
           <button
@@ -2646,7 +2646,7 @@ export const ManagementScreens: React.FC<ManagementScreensProps> = ({
             className="flex items-center justify-center min-w-[44px] min-h-[44px] rounded-lg text-emerald-400 hover:bg-emerald-900/30 transition-all disabled:opacity-30 disabled:cursor-not-allowed disabled:hover:bg-transparent"
             title={isAr ? "الدورة التالية" : "Next cycle"}
           >
-            {isAr ? <ChevronRight size={16} /> : <ChevronLeft size={16} />}
+            {isAr ? <ChevronLeft size={16} /> : <ChevronRight size={16} />}
           </button>
         </div>
 
