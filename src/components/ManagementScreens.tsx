@@ -53,6 +53,7 @@ import { KEY_APP_STATE } from '../storageKeys';
 import { buildBackupFile, checkBackupFile, markBackupDone, daysSinceBackup, saveUndoCopy, loadUndoCopy, clearUndoCopy, requestPersistentStorage } from '../backup';
 import { loadAppState, saveConflictBackup, loadConflictBackup, clearConflictBackup } from '../storage';
 import type { ConflictBackup } from '../storage';
+import PeriodNavigator from './PeriodNavigator';
 import {
   syncCycle, clearSyncState, countActivity, SYNC_ENABLED,
 } from '../syncRecords';
@@ -2627,28 +2628,17 @@ export const ManagementScreens: React.FC<ManagementScreensProps> = ({
         </div>
 
         {/* Cycle navigator: browse past reporting cycles */}
-        <div className="flex items-center justify-between gap-2 mb-4 bg-[#051613] border border-emerald-950 rounded-2xl px-3 py-2">
-          <button
-            type="button"
-            onClick={() => setReportsCyclesAgo(prev => prev + 1)}
-            aria-label={isAr ? "الدورة السابقة" : "Previous cycle"}
-            className="flex items-center justify-center min-w-[44px] min-h-[44px] rounded-lg text-emerald-400 hover:bg-emerald-900/30 transition-all"
-            title={isAr ? "الدورة السابقة" : "Previous cycle"}
-          >
-            {isAr ? <ChevronRight size={16} /> : <ChevronLeft size={16} />}
-          </button>
-          <span className="text-[11px] font-bold text-slate-200 text-center flex-1">{curMonthYearStr}</span>
-          <button
-            type="button"
-            onClick={() => setReportsCyclesAgo(prev => Math.max(0, prev - 1))}
-            disabled={reportsCyclesAgo === 0}
-            aria-label={isAr ? "الدورة التالية" : "Next cycle"}
-            className="flex items-center justify-center min-w-[44px] min-h-[44px] rounded-lg text-emerald-400 hover:bg-emerald-900/30 transition-all disabled:opacity-30 disabled:cursor-not-allowed disabled:hover:bg-transparent"
-            title={isAr ? "الدورة التالية" : "Next cycle"}
-          >
-            {isAr ? <ChevronLeft size={16} /> : <ChevronRight size={16} />}
-          </button>
-        </div>
+        <PeriodNavigator
+          variant="reports"
+          testId="reports-period-nav"
+          isAr={isAr}
+          label={curMonthYearStr}
+          onPrevious={() => setReportsCyclesAgo(prev => prev + 1)}
+          onNext={() => setReportsCyclesAgo(prev => Math.max(0, prev - 1))}
+          previousLabel={isAr ? "الدورة السابقة" : "Previous cycle"}
+          nextLabel={isAr ? "الدورة التالية" : "Next cycle"}
+          nextDisabled={reportsCyclesAgo === 0}
+        />
 
         {isMonthEffectivelyEmpty ? (
           /* Honest Empty State */

@@ -53,6 +53,7 @@ import { AppLanguage, ScreenId, Transaction, SavingBox, Commitment, Installment,
 import { parseAmountInput, formatMoney, computeLiveSpent, getCycleBounds, sumAmounts, parseLocalDateOnly, todayLocalISO, sumCarriedCommitments, sumReservedInstallments } from '../utils';
 
 import { EMOJI_SECTIONS } from '../emojiSections';
+import PeriodNavigator from './PeriodNavigator';
 
 interface ExpenseAndLeakageScreensProps {
   screenId: ScreenId;
@@ -1225,27 +1226,16 @@ export const ExpenseAndLeakageScreens: React.FC<ExpenseAndLeakageScreensProps> =
         </div>
 
         {/* Month Selector header */}
-        <div className="bg-[#051613] p-1.5 rounded-2xl border border-emerald-950 flex justify-between items-center mb-4">
-          <button 
-            type="button"
-            onClick={handlePrevMonth}
-            aria-label={isAr ? "الشهر السابق" : "Previous month"}
-            className="flex items-center justify-center min-w-[44px] min-h-[44px] text-slate-400 hover:text-emerald-400 hover:bg-emerald-950/35 rounded-lg transition-colors cursor-pointer"
-          >
-            {isAr ? <ChevronRight size={16} /> : <ChevronLeft size={16} />}
-          </button>
-          <span className="text-xs font-bold text-white font-sans">
-            {activeMonthLabel}
-          </span>
-          <button 
-            type="button"
-            onClick={handleNextMonth}
-            aria-label={isAr ? "الشهر التالي" : "Next month"}
-            className="flex items-center justify-center min-w-[44px] min-h-[44px] text-slate-400 hover:text-emerald-400 hover:bg-emerald-950/35 rounded-lg transition-colors cursor-pointer"
-          >
-            {isAr ? <ChevronLeft size={16} /> : <ChevronRight size={16} />}
-          </button>
-        </div>
+        <PeriodNavigator
+          variant="ledger"
+          testId="ledger-period-nav"
+          isAr={isAr}
+          label={activeMonthLabel}
+          onPrevious={handlePrevMonth}
+          onNext={handleNextMonth}
+          previousLabel={isAr ? "الشهر السابق" : "Previous month"}
+          nextLabel={isAr ? "الشهر التالي" : "Next month"}
+        />
 
         {/* Ledger items */}
         <div className="flex flex-col gap-2">
