@@ -50,7 +50,7 @@ import {
   Search,
 } from 'lucide-react';
 import { AppLanguage, ScreenId, Transaction, SavingBox, Commitment, Installment, FinancialGoal } from '../types';
-import { parseAmountInput, formatMoney, computeLiveSpent, getCycleBounds, sumAmounts, parseLocalDateOnly, todayLocalISO, sumCarriedCommitments, sumReservedInstallments } from '../utils';
+import { parseAmountInput, formatMoney, computeLiveSpent, getCycleBounds, sumAmounts, parseLocalDateOnly, todayLocalISO, sumCarriedCommitments, sumReservedInstallments, formatCycleRange } from '../utils';
 
 import { EMOJI_SECTIONS } from '../emojiSections';
 import PeriodNavigator from './PeriodNavigator';
@@ -207,44 +207,11 @@ export const ExpenseAndLeakageScreens: React.FC<ExpenseAndLeakageScreensProps> =
   // History Transaction Deletion state
   const [transactionToDelete, setTransactionToDelete] = useState<Transaction | null>(null);
 
-  // Dynamic Month Navigator helpers
-  const getMonthNameAr = (m: number) => {
-    const arabicMonths = [
-      'يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو',
-      'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'
-    ];
-    return arabicMonths[m];
-  };
-
-  const getMonthNameEn = (m: number) => {
-    const englishMonths = [
-      'January', 'February', 'March', 'April', 'May', 'June',
-      'July', 'August', 'September', 'October', 'November', 'December'
-    ];
-    return englishMonths[m];
-  };
-
-  // State for Month Navigator (Screen 10: Transaction History)
-  const [ledgerYear, setLedgerYear] = useState<number>(() => new Date().getFullYear());
-  const [ledgerMonth, setLedgerMonth] = useState<number>(() => new Date().getMonth());
-
-  const handlePrevMonth = () => {
-    if (ledgerMonth === 0) {
-      setLedgerMonth(11);
-      setLedgerYear(ledgerYear - 1);
-    } else {
-      setLedgerMonth(ledgerMonth - 1);
-    }
-  };
-
-  const handleNextMonth = () => {
-    if (ledgerMonth === 11) {
-      setLedgerMonth(0);
-      setLedgerYear(ledgerYear + 1);
-    } else {
-      setLedgerMonth(ledgerMonth + 1);
-    }
-  };
+  // P3-66: the Ledger browses SALARY CYCLES (same windows as Home and Reports).
+  // 0 = current cycle, 1 = previous, negative = later cycles (P3-57 will bound this).
+  const [ledgerCyclesAgo, setLedgerCyclesAgo] = useState<number>(0);
+  const handlePrevMonth = () => setLedgerCyclesAgo(n => n + 1);
+  const handleNextMonth = () => setLedgerCyclesAgo(n => n - 1);
 
   const handleSaveExpense = (e: React.FormEvent, andAddAnother: boolean) => {
     if (e) e.preventDefault();
@@ -1199,11 +1166,21 @@ export const ExpenseAndLeakageScreens: React.FC<ExpenseAndLeakageScreensProps> =
 
   // Screen 10: Transaction History
   if (screenId === 'history') {
-    const activeMonthKey = `${ledgerYear}-${String(ledgerMonth + 1).padStart(2, '0')}`;
-    const filteredTransactions = transactions.filter(tx => tx.date.startsWith(activeMonthKey));
-    const activeMonthLabel = isAr 
-      ? `${getMonthNameAr(ledgerMonth)} ${ledgerYear}` 
-      : `${getMonthNameEn(ledgerMonth)} ${ledgerYear}`;
+    const { cycleStart: ledger_cycleStart, cycleEnd: ledger_cycleEnd } = getCycleBounds(salaryDay, ledgerCyclesAgo);
+    const filteredTransactions = transactions.filter(tx => {
+      const d = parseLocalDateOnly(tx.date);
+      return d >= ledger_cycleStart && d < ledger_cycleEnd;
+    });
+    const activeMonthLabel = (
+      <>
+        <span className="block" data-testid="ledger-cycle-range">{formatCycleRange(ledger_cycleStart, ledger_cycleEnd, isAr)}</span>
+        {ledgerCyclesAgo === 0 && (
+          <span className="block text-[10px] font-semibold text-emerald-400 mt-0.5" data-testid="ledger-cycle-current">
+            {isAr ? "الدورة الحالية" : "Current cycle"}
+          </span>
+        )}
+      </>
+    );
 
     return (
       <div className="flex flex-col h-full w-full bg-[#030d0a] text-slate-100 p-5 overflow-y-auto overflow-x-hidden pb-28" dir={isAr ? 'rtl' : 'ltr'}>
@@ -1233,8 +1210,8 @@ export const ExpenseAndLeakageScreens: React.FC<ExpenseAndLeakageScreensProps> =
           label={activeMonthLabel}
           onPrevious={handlePrevMonth}
           onNext={handleNextMonth}
-          previousLabel={isAr ? "الشهر السابق" : "Previous month"}
-          nextLabel={isAr ? "الشهر التالي" : "Next month"}
+          previousLabel={isAr ? "الدورة السابقة" : "Previous cycle"}
+          nextLabel={isAr ? "الدورة التالية" : "Next cycle"}
         />
 
         {/* Ledger items */}
@@ -1246,7 +1223,7 @@ export const ExpenseAndLeakageScreens: React.FC<ExpenseAndLeakageScreensProps> =
                 <Receipt size={28} />
               </div>
               <h3 className="text-sm font-bold text-white mb-2">
-                {isAr ? "لا توجد عمليات مسجلة في هذا الشهر" : "No transactions recorded this month"}
+                {isAr ? "لا توجد عمليات مسجلة في هذه الدورة" : "No transactions recorded this cycle"}
               </h3>
               <p className="text-xs text-slate-400 leading-relaxed max-w-[260px]">
                 {isAr
@@ -1628,8 +1605,8 @@ export const ExpenseAndLeakageScreens: React.FC<ExpenseAndLeakageScreensProps> =
               <span>{isAr ? "لا توجد بيانات كافية للتحليل بعد" : "Not enough data to analyze yet"}</span>
             </div>
             {isAr
-              ? "سجّل عملياتك والتزاماتك لهذا الشهر لتبدأ الشاشة بكشف تسرباتك."
-              : "Record this month's transactions and commitments so this screen can reveal your leaks."}
+              ? "سجّل عملياتك والتزاماتك لهذه الدورة لتبدأ الشاشة بكشف تسرباتك."
+              : "Record this cycle's transactions and commitments so this screen can reveal your leaks."}
           </div>
         ) : !hasLimits ? (
           /* H9 fix: `hasLimits` was computed but never actually used — so with
@@ -1696,16 +1673,16 @@ export const ExpenseAndLeakageScreens: React.FC<ExpenseAndLeakageScreensProps> =
           <p className="text-xs text-slate-400 mt-2.5 leading-relaxed">
             {hasNoData ? (
               isAr
-                ? "لا توجد عمليات مسجَّلة هذا الشهر."
-                : "No transactions recorded this month."
+                ? "لا توجد عمليات مسجَّلة هذه الدورة."
+                : "No transactions recorded this cycle."
             ) : !hasLimits ? (
               isAr
                 ? "لم تحدّد حدوداً للفئات بعد — اضبط حدّاً لكل فئة لتظهر لك تسرباتك."
                 : "You haven't set category limits yet — set a limit for each category to reveal your leaks."
             ) : !topLeak ? (
               isAr
-                ? "كل فئاتك ضمن حدودها هذا الشهر."
-                : "All your categories are within their limits this month."
+                ? "كل فئاتك ضمن حدودها هذه الدورة."
+                : "All your categories are within their limits this cycle."
             ) : (
               isAr 
                 ? `أنفقت ${showBalances ? formatMoney(topLeak.spent, lang, currency) : '•••'} على ${topLeak.box.titleAr}، أي ${topLeak.percent}% من حدّها الشهري البالغ ${showBalances ? formatMoney(topLeak.box.limit, lang, currency) : '•••'}.${topLeak.percent > 100 ? " راجع هذه الفئة أو ارفع حدّها إن كان غير واقعي." : ""}` 

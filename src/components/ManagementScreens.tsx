@@ -45,7 +45,7 @@ import {
   KidsCard
 } from '../types';
 import type { InstallmentPaymentRow, CommitmentCarriedRow } from '../utils';
-import { MAX_AMOUNT, toAsciiDigits, ZAKAT_UI_ENABLED, PREMIUM_UI_ENABLED, visibleGoals, goalDisplayTitle, parseLocalDateOnly, formatMoney, getCommitmentDueDateInCycle, payCarriedPayment, undoCarriedPayment, dismissCarriedPayment, restoreDismissedCarriedPayment, cancelInstallmentExtension, parseIso, nextInstallmentDue, formatDayMonth, parseDueDayInput, getInstallmentPaymentRows, formatDaysLate, isoDate, getCycleBounds, sumAmounts, getBnplGuardianStatus, projectBnplRatio, getZakatEstimate, computeEqualSplit, getTotalOwedToUser, buildSplitShareText, createDemoLinkedAccount, getLinkedAccountsTotal, createDemoKidsCard, todayLocalISO, isValidBackupShape, sortCommitmentsByDueProximity, resolveCommitmentPaidDate, getCommitmentCarriedRows, payCarriedCommitment, undoPaidCarriedCommitment, dismissCarriedCommitment, restoreDismissedCarriedCommitment, extendCarriedCommitment, cancelCarriedCommitmentExtension } from '../utils';
+import { MAX_AMOUNT, toAsciiDigits, ZAKAT_UI_ENABLED, PREMIUM_UI_ENABLED, visibleGoals, goalDisplayTitle, parseLocalDateOnly, formatMoney, getCommitmentDueDateInCycle, payCarriedPayment, undoCarriedPayment, dismissCarriedPayment, restoreDismissedCarriedPayment, cancelInstallmentExtension, parseIso, nextInstallmentDue, formatDayMonth, parseDueDayInput, getInstallmentPaymentRows, formatDaysLate, isoDate, getCycleBounds, formatCycleRange, sumAmounts, getBnplGuardianStatus, projectBnplRatio, getZakatEstimate, computeEqualSplit, getTotalOwedToUser, buildSplitShareText, createDemoLinkedAccount, getLinkedAccountsTotal, createDemoKidsCard, todayLocalISO, isValidBackupShape, sortCommitmentsByDueProximity, resolveCommitmentPaidDate, getCommitmentCarriedRows, payCarriedCommitment, undoPaidCarriedCommitment, dismissCarriedCommitment, restoreDismissedCarriedCommitment, extendCarriedCommitment, cancelCarriedCommitmentExtension } from '../utils';
 import { CURRENCIES, getCurrency } from '../currencies';
 import { getProvidersForCurrency, getProvider } from '../bnplProviders';
 import { supabase } from '../supabaseClient';
@@ -1242,24 +1242,11 @@ export const ManagementScreens: React.FC<ManagementScreensProps> = ({
       return tDate >= rep_cycleStart && tDate < rep_cycleEnd;
     });
 
-    const arabicMonths = [
-      'يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو',
-      'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'
-    ];
-    const englishMonths = [
-      'January', 'February', 'March', 'April', 'May', 'June',
-      'July', 'August', 'September', 'October', 'November', 'December'
-    ];
-    const fmtCycleDate = (d: Date) => {
-      const mName = isAr ? arabicMonths[d.getMonth()] : englishMonths[d.getMonth()];
-      return `${d.getDate()} ${mName}`;
-    };
-    const cycleEndDisplay = new Date(rep_cycleEnd.getTime() - 86400000); // inclusive last day
-    const cycleLabelAr = reportsCyclesAgo === 0 ? "الدورة الحالية" : "الدورة السابقة";
-    const cycleLabelEn = reportsCyclesAgo === 0 ? "Current Cycle" : "Previous Cycle";
-    const curMonthYearStr = isAr
-      ? `${cycleLabelAr} (${fmtCycleDate(rep_cycleStart)} – ${fmtCycleDate(cycleEndDisplay)})`
-      : `${cycleLabelEn} (${fmtCycleDate(rep_cycleStart)} – ${fmtCycleDate(cycleEndDisplay)})`;
+    const cycleRange = formatCycleRange(rep_cycleStart, rep_cycleEnd, isAr);
+    // P3-63/P3-66: only the current cycle is «current»; older ones show their own range + year.
+    const curMonthYearStr = reportsCyclesAgo === 0
+      ? (isAr ? `الدورة الحالية (${cycleRange})` : `Current Cycle (${cycleRange})`)
+      : cycleRange;
 
     let w1Sum = 0;
     let w2Sum = 0;
@@ -1365,11 +1352,11 @@ export const ManagementScreens: React.FC<ManagementScreensProps> = ({
 
     const peakDescAr = maxWeekVal > 0
       ? `الإنفاق الأكبر تركز في الأسبوع ${maxWeekNum === 1 ? 'الأول' : maxWeekNum === 2 ? 'الثاني' : maxWeekNum === 3 ? 'الثالث' : 'الرابع'} بمجموع ${showBalances ? formatMoney(maxWeekVal, lang, currency) : '•••'}.`
-      : `لا يوجد أي إنفاق مسجل هذا الشهر حتى الآن.`;
+      : `لا يوجد أي إنفاق مسجل هذه الدورة حتى الآن.`;
 
     const peakDescEn = maxWeekVal > 0
       ? `Peak spending noticed during Week ${maxWeekNum} with a total of ${showBalances ? formatMoney(maxWeekVal, lang, currency) : '•••'}.`
-      : `No transactions logged this month yet.`;
+      : `No transactions logged this cycle yet.`;
 
     return {
       curMonthYearStr,
@@ -2647,7 +2634,7 @@ export const ManagementScreens: React.FC<ManagementScreensProps> = ({
               <Info size={28} />
             </div>
             <h3 className="text-sm font-bold text-white mb-2">
-              {isAr ? "لا توجد مصاريف مسجلة هذا الشهر" : "No expenses recorded this month"}
+              {isAr ? "لا توجد مصاريف مسجلة هذه الدورة" : "No expenses recorded this cycle"}
             </h3>
             <p className="text-xs text-slate-400 leading-relaxed max-w-[260px] mb-6">
               {isAr 
@@ -2743,8 +2730,8 @@ export const ManagementScreens: React.FC<ManagementScreensProps> = ({
                       {!hasLimit ? (
                         isUnlimitable ? (
                           isAr
-                            ? `أنفقتَ ${showBalances ? formatMoney(cat.amount, lang, currency) : '•••'} على السداد هذا الشهر.`
-                            : `You spent ${showBalances ? formatMoney(cat.amount, lang, currency) : '•••'} on payments this month.`
+                            ? `أنفقتَ ${showBalances ? formatMoney(cat.amount, lang, currency) : '•••'} على السداد في هذه الدورة.`
+                            : `You spent ${showBalances ? formatMoney(cat.amount, lang, currency) : '•••'} on payments this cycle.`
                         ) : (
                           isAr
                             ? `أنفقتَ ${showBalances ? formatMoney(cat.amount, lang, currency) : '•••'} — اضبط حدّاً لمراجعة هذه الفئة.`

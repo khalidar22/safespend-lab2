@@ -517,10 +517,31 @@ export function getCycleBounds(
   while (startM < 0) { startM += 12; startY -= 1; }
   endM -= cyclesAgo;
   while (endM < 0) { endM += 12; endY -= 1; }
+  // P3-66: a negative cyclesAgo (browsing forward) can overflow past December.
+  while (startM > 11) { startM -= 12; startY += 1; }
+  while (endM > 11) { endM -= 12; endY += 1; }
 
   const cycleStart = new Date(startY, startM, clampDay(startY, startM, salaryDay));
   const cycleEnd = new Date(endY, endM, clampDay(endY, endM, salaryDay));
   return { cycleStart, cycleEnd };
+}
+
+const CYCLE_MONTHS_AR = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+const CYCLE_MONTHS_EN = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+
+/**
+ * P3-66: one shared way to write a salary-cycle range, e.g.
+ * «27 نوفمبر – 26 ديسمبر 2026» (year once when both ends share it, on both
+ * ends when the cycle crosses a year). `cycleEnd` is the EXCLUSIVE end from
+ * getCycleBounds, so the last shown day is the day before it.
+ */
+export function formatCycleRange(cycleStart: Date, cycleEnd: Date, isAr: boolean): string {
+  const last = new Date(cycleEnd.getFullYear(), cycleEnd.getMonth(), cycleEnd.getDate() - 1);
+  const names = isAr ? CYCLE_MONTHS_AR : CYCLE_MONTHS_EN;
+  const sameYear = cycleStart.getFullYear() === last.getFullYear();
+  const a = `${cycleStart.getDate()} ${names[cycleStart.getMonth()]}${sameYear ? '' : ' ' + cycleStart.getFullYear()}`;
+  const b = `${last.getDate()} ${names[last.getMonth()]} ${last.getFullYear()}`;
+  return `${a} – ${b}`;
 }
 
 /**
