@@ -21,7 +21,7 @@ import {
   User
 } from 'lucide-react';
 import { Transaction, SavingBox, Commitment, FamilyMember, AppLanguage, Installment } from '../types';
-import { parseLocalDateOnly, formatMoney, getCommitmentDueDateInCycle, computeLiveSpent, sumAmounts, getCommitmentsAdvice, sortCommitmentsByDueProximity, getDueReminders, getInstallmentPaymentRows, formatDaysLate, getCommitmentCarriedRows } from '../utils';
+import { parseLocalDateOnly, formatMoney, getCommitmentDueDateInCycle, computeLiveSpent, sumAmounts, getCommitmentsAdvice, sortCommitmentsByDueProximity, getDueReminders, getInstallmentPaymentRows, formatDaysLate, getCommitmentCarriedRows, formatLongDate } from '../utils';
 
 interface DashboardScreenProps {
   lang: AppLanguage;
@@ -43,6 +43,10 @@ interface DashboardScreenProps {
   leftPoolTotal: number;
   familyMembers: FamilyMember[];
   installments?: Installment[];
+  /** P3-67: shown after a plain Save of an expense dated before today. */
+  savedDateNotice?: string | null;
+  onViewSavedExpense?: () => void;
+  onDismissSavedNotice?: () => void;
 }
 
 export const DashboardScreen: React.FC<DashboardScreenProps> = ({
@@ -58,6 +62,9 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
   savingBoxes,
   commitments,
   onNavigate,
+  savedDateNotice,
+  onViewSavedExpense,
+  onDismissSavedNotice,
   showBalances,
   toggleShowBalances,
   salaryDay,
@@ -342,6 +349,27 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
                 className="self-start text-xs font-bold px-3 py-1.5 rounded-xl bg-amber-500 text-[#030d0a]"
               >
                 {isAr ? 'سجّل الدفع' : 'Record payment'}
+              </button>
+            </div>
+          </div>
+        );
+      })()}
+
+      {/* P3-67 — a back-dated expense was just saved: say which date, and offer to open its cycle */}
+      {savedDateNotice && (() => {
+        const shown = formatLongDate(savedDateNotice, isAr);
+        if (!shown) return null;
+        return (
+          <div className="px-4 pt-3" data-testid="saved-date-notice" role="status">
+            <div className="rounded-xl px-3 py-2 border bg-emerald-500/5 border-emerald-500/25 flex items-center gap-2">
+              <p className="flex-1 text-[11px] text-emerald-300 font-bold leading-snug">
+                {isAr ? `حُفظ المصروف بتاريخ ${shown}` : `Expense saved on ${shown}`}
+              </p>
+              <button type="button" data-testid="saved-date-view" onClick={onViewSavedExpense} aria-label={isAr ? 'عرض المصروف في العمليات' : 'View expense in Transactions'} className="min-h-[44px] min-w-[44px] px-3 bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold rounded-lg shrink-0">
+                {isAr ? 'عرض' : 'View'}
+              </button>
+              <button type="button" data-testid="saved-date-dismiss" onClick={onDismissSavedNotice} className="min-h-[44px] min-w-[44px] px-2 text-slate-400 text-[11px] font-bold shrink-0">
+                {isAr ? 'إخفاء' : 'Dismiss'}
               </button>
             </div>
           </div>

@@ -2627,6 +2627,8 @@ export const ManagementScreens: React.FC<ManagementScreensProps> = ({
           onNext={() => setReportsCyclesAgo(prev => Math.max(0, prev - 1))}
           previousLabel={isAr ? "الدورة السابقة" : "Previous cycle"}
           nextLabel={isAr ? "الدورة التالية" : "Next cycle"}
+          onGoToCurrent={reportsCyclesAgo !== 0 ? () => setReportsCyclesAgo(0) : undefined}
+          goToCurrentLabel={isAr ? "العودة للدورة الحالية" : "Back to current cycle"}
           previousDisabled={reportsCyclesAgo >= reportsMaxAgo}
           nextDisabled={reportsCyclesAgo === 0}
         />

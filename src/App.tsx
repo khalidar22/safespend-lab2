@@ -61,7 +61,7 @@ import {
   INITIAL_GOALS,
   INITIAL_FAMILY_MEMBERS
 } from './mockData';
-import { formatMoney, computeLiveSpent, getCycleBounds, sumAmounts, todayLocalISO , rollInstallmentToCycle, rollCommitmentToCycle, getCycleKey, sumCarriedCommitments, sumReservedInstallments, sumOtherIncomeForCycle, parseLocalDateOnly, PREMIUM_UI_ENABLED } from './utils';
+import { formatMoney, computeLiveSpent, getCycleBounds, sumAmounts, todayLocalISO , rollInstallmentToCycle, rollCommitmentToCycle, getCycleKey, sumCarriedCommitments, sumReservedInstallments, sumOtherIncomeForCycle, parseLocalDateOnly, PREMIUM_UI_ENABLED, getCyclesAgoForDate } from './utils';
 import { loadAppState, saveAppState, saveConflictBackup, blockSavesForReset, getUnsavedState, SAVE_FAILED_EVENT, SAVE_OK_EVENT } from './storage';
 import { buildBackupFile, markBackupDone } from './backup';
 import { CURRENCIES } from './currencies';
@@ -110,6 +110,9 @@ export default function App() {
   const [microThresholdPct, setMicroThresholdPct] = useState<number>(savedState?.microThresholdPct ?? 3);
   const [lastResetCycleKey, setLastResetCycleKey] = useState<string>(savedState?.lastResetCycleKey || '');
   const [activeScreen, setActiveScreenRaw] = useState<ScreenId>(savedState ? 'dashboard' : 'splash');
+  // P3-67: a back-dated expense was just saved (ISO date) → Home offers «View»; the Ledger then opens on its cycle.
+  const [savedDateNotice, setSavedDateNotice] = useState<string | null>(null);
+  const [ledgerStartAgo, setLedgerStartAgo] = useState<number>(0);
   // P2-05: the Premium screen is unreachable while PREMIUM_UI_ENABLED is false, whatever asks for it.
   const setActiveScreen = (id: ScreenId) => setActiveScreenRaw(id === 'premium' && !PREMIUM_UI_ENABLED ? 'dashboard' : id);
   // «الدخل» (lab): the screen to return to when leaving the Income screen.
@@ -210,6 +213,12 @@ export default function App() {
       // ignore — if localStorage is unavailable, just skip the auto-tour
     }
   }, [activeScreen, showWelcomeDemoNotice]);
+  useEffect(() => {
+    // The notice lives only on Home (and the form it came from); the Ledger start cycle only for the Ledger group.
+    if (activeScreen !== 'dashboard' && activeScreen !== 'add_expense') setSavedDateNotice(null);
+    const inLedgerGroup = activeScreen === 'boxes' || activeScreen === 'add_expense' || activeScreen === 'history' || activeScreen === 'daily_limit' || activeScreen === 'leakage';
+    if (!inLedgerGroup) setLedgerStartAgo(0);
+  }, [activeScreen]);
   const replayTour = () => {
     setActiveScreen('dashboard');
     setShowTour(true);
@@ -799,6 +808,8 @@ export default function App() {
     };
     
     setTransactions(prev => [newTx, ...prev]);
+    // P3-67: any new expense replaces an older «saved on <date>» notice (the Ledger form sets a fresh one right after a back-dated plain Save).
+    setSavedDateNotice(null);
 
     // Update corresponding savings box spent amount — بالمُعرّف
     if (matchedBox) {
@@ -1313,6 +1324,14 @@ export default function App() {
                   leftPoolTotal={leftPoolTotal}
                   familyMembers={familyMembers}
                   installments={installments}
+                  savedDateNotice={savedDateNotice}
+                  onDismissSavedNotice={() => setSavedDateNotice(null)}
+                  onViewSavedExpense={() => {
+                    const n = savedDateNotice ? getCyclesAgoForDate(salaryDay, savedDateNotice) : null;
+                    setLedgerStartAgo(n ?? 0);
+                    setSavedDateNotice(null);
+                    setActiveScreen('history');
+                  }}
                   onNavigate={(id) => {
                     if (id === 'income') { setIncomeBack('dashboard'); setActiveScreen('income'); return; }
                     if (id === 'notifications') {
@@ -1355,6 +1374,8 @@ export default function App() {
                   currency={currency}
                   showBalances={showBalances}
                   onAddExpenseFromForm={handleAddExpense}
+                  initialCyclesAgo={ledgerStartAgo}
+                  onBackdatedExpenseSaved={(d) => setSavedDateNotice(d)}
                   commitments={commitments}
                   installments={installments}
                   userSalary={userSalary}

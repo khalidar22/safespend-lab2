@@ -50,7 +50,7 @@ import {
   Search,
 } from 'lucide-react';
 import { AppLanguage, ScreenId, Transaction, SavingBox, Commitment, Installment, FinancialGoal } from '../types';
-import { parseAmountInput, formatMoney, computeLiveSpent, getCycleBounds, sumAmounts, parseLocalDateOnly, todayLocalISO, sumCarriedCommitments, sumReservedInstallments, formatCycleRange, getCycleNavRange } from '../utils';
+import { parseAmountInput, formatMoney, computeLiveSpent, getCycleBounds, sumAmounts, parseLocalDateOnly, todayLocalISO, sumCarriedCommitments, sumReservedInstallments, formatCycleRange, getCycleNavRange, formatLongDate, getCyclesAgoForDate } from '../utils';
 
 import { EMOJI_SECTIONS } from '../emojiSections';
 import PeriodNavigator from './PeriodNavigator';
@@ -74,6 +74,10 @@ interface ExpenseAndLeakageScreensProps {
   balanceAdjForBreakdown?: number;
   currency: string;
   showBalances: boolean;
+  /** P3-67: open the Ledger on this cycle (cycles ago) when it mounts. */
+  initialCyclesAgo?: number;
+  /** P3-67: called after a plain «Save» of an expense dated before today, right before leaving the form. */
+  onBackdatedExpenseSaved?: (date: string) => void;
   onAddExpenseFromForm: (amount: number, categoryEn: string, categoryAr: string, titleEn: string, titleAr: string, date: string, categoryId?: string) => void;
   commitments?: Commitment[];
   installments?: Installment[];
@@ -102,6 +106,8 @@ export const ExpenseAndLeakageScreens: React.FC<ExpenseAndLeakageScreensProps> =
   currency,
   showBalances,
   onAddExpenseFromForm,
+  initialCyclesAgo = 0,
+  onBackdatedExpenseSaved,
   commitments,
   installments,
   userSalary = 0,
@@ -209,7 +215,7 @@ export const ExpenseAndLeakageScreens: React.FC<ExpenseAndLeakageScreensProps> =
 
   // P3-66: the Ledger browses SALARY CYCLES (same windows as Home and Reports).
   // 0 = current cycle, 1 = previous, negative = later cycles (P3-57 will bound this).
-  const [ledgerCyclesAgo, setLedgerCyclesAgo] = useState<number>(0);
+  const [ledgerCyclesAgo, setLedgerCyclesAgo] = useState<number>(initialCyclesAgo);
   const ledgerNavRange = useMemo(() => getCycleNavRange(salaryDay, transactions), [salaryDay, transactions]);
   const handlePrevMonth = () => setLedgerCyclesAgo(n => n + 1);
   const handleNextMonth = () => setLedgerCyclesAgo(n => n - 1);
@@ -256,13 +262,20 @@ export const ExpenseAndLeakageScreens: React.FC<ExpenseAndLeakageScreensProps> =
       selectedBox.id
     );
 
-    setAddFeedback(isAr ? 'تم حفظ العملية بنجاح! ✓' : 'Transaction saved successfully! ✓');
+    // P3-67: say WHERE a back-dated expense went (it lands in its own cycle, not necessarily the current view).
+    const savedOnDate = expenseDate && expenseDate !== todayLocalISO() ? formatLongDate(expenseDate, isAr) : '';
+    setAddFeedback(
+      (isAr ? 'تم حفظ العملية بنجاح! ✓' : 'Transaction saved successfully! ✓') +
+      (savedOnDate ? (isAr ? ` (بتاريخ ${savedOnDate})` : ` (dated ${savedOnDate})`) : '')
+    );
     setTimeout(() => setAddFeedback(''), 2500);
 
     setShowExcessWarning(false);
     setBypassWarning(false);
 
     if (!andAddAnother) {
+      // Only offer «View» when that date is inside the window the Ledger can navigate (P3-57).
+      if (savedOnDate && onBackdatedExpenseSaved && getCyclesAgoForDate(salaryDay, expenseDate) !== null) onBackdatedExpenseSaved(expenseDate);
       onNavigate('dashboard');
     } else {
       setExpenseAmount('');
@@ -1168,10 +1181,11 @@ export const ExpenseAndLeakageScreens: React.FC<ExpenseAndLeakageScreensProps> =
   // Screen 10: Transaction History
   if (screenId === 'history') {
     const { cycleStart: ledger_cycleStart, cycleEnd: ledger_cycleEnd } = getCycleBounds(salaryDay, ledgerCyclesAgo);
+    // P3-61: newest DATE first (a stable sort keeps the entry order for equal dates), not entry order.
     const filteredTransactions = transactions.filter(tx => {
       const d = parseLocalDateOnly(tx.date);
       return d >= ledger_cycleStart && d < ledger_cycleEnd;
-    });
+    }).sort((a, b) => b.date.slice(0, 10).localeCompare(a.date.slice(0, 10)));
     const activeMonthLabel = (
       <>
         <span className="block" data-testid="ledger-cycle-range">{formatCycleRange(ledger_cycleStart, ledger_cycleEnd, isAr)}</span>
@@ -1213,6 +1227,8 @@ export const ExpenseAndLeakageScreens: React.FC<ExpenseAndLeakageScreensProps> =
           onNext={handleNextMonth}
           previousLabel={isAr ? "الدورة السابقة" : "Previous cycle"}
           nextLabel={isAr ? "الدورة التالية" : "Next cycle"}
+          onGoToCurrent={ledgerCyclesAgo !== 0 ? () => setLedgerCyclesAgo(0) : undefined}
+          goToCurrentLabel={isAr ? "العودة للدورة الحالية" : "Back to current cycle"}
           previousDisabled={ledgerCyclesAgo >= ledgerNavRange.maxAgo}
           nextDisabled={ledgerCyclesAgo <= ledgerNavRange.minAgo}
         />

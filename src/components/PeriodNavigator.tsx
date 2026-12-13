@@ -24,6 +24,9 @@ export interface PeriodNavigatorProps {
   nextDisabled?: boolean;
   variant?: 'ledger' | 'reports';
   testId?: string;
+  /** P3-67: when given, a «back to current period» button is shown under the row. */
+  onGoToCurrent?: () => void;
+  goToCurrentLabel?: string;
 }
 
 const PeriodNavigator: React.FC<PeriodNavigatorProps> = ({
@@ -37,11 +40,13 @@ const PeriodNavigator: React.FC<PeriodNavigatorProps> = ({
   nextDisabled = false,
   variant = 'ledger',
   testId = 'period-navigator',
+  onGoToCurrent,
+  goToCurrentLabel,
 }) => {
   const isLedger = variant === 'ledger';
   const rootClass = isLedger
-    ? 'bg-[#051613] p-1.5 rounded-2xl border border-emerald-950 flex justify-between items-center mb-4'
-    : 'flex items-center justify-between gap-2 mb-4 bg-[#051613] border border-emerald-950 rounded-2xl px-3 py-2';
+    ? 'bg-[#051613] p-1.5 rounded-2xl border border-emerald-950 flex justify-between items-center'
+    : 'flex items-center justify-between gap-2 bg-[#051613] border border-emerald-950 rounded-2xl px-3 py-2';
   const btnClass = isLedger
     ? 'flex items-center justify-center min-w-[44px] min-h-[44px] text-slate-400 hover:text-emerald-400 hover:bg-emerald-950/35 rounded-lg transition-colors cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed disabled:hover:bg-transparent'
     : 'flex items-center justify-center min-w-[44px] min-h-[44px] rounded-lg text-emerald-400 hover:bg-emerald-900/30 transition-all disabled:opacity-30 disabled:cursor-not-allowed disabled:hover:bg-transparent';
@@ -50,6 +55,7 @@ const PeriodNavigator: React.FC<PeriodNavigatorProps> = ({
     : 'text-[11px] font-bold text-slate-200 text-center flex-1';
 
   return (
+    <div className="mb-4 flex flex-col gap-2">
     <div className={rootClass} data-testid={testId}>
       <button
         type="button"
@@ -74,6 +80,17 @@ const PeriodNavigator: React.FC<PeriodNavigatorProps> = ({
       >
         {isAr ? <ChevronLeft size={16} /> : <ChevronRight size={16} />}
       </button>
+    </div>
+    {onGoToCurrent && (
+      <button
+        type="button"
+        onClick={onGoToCurrent}
+        data-testid={`${testId}-current`}
+        className="self-center min-h-[44px] px-4 rounded-xl text-xs font-bold text-emerald-300 bg-emerald-950/40 border border-emerald-500/25 hover:bg-emerald-900/40 transition-colors"
+      >
+        {goToCurrentLabel}
+      </button>
+    )}
     </div>
   );
 };

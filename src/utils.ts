@@ -574,6 +574,16 @@ export function getCycleNavRange(
 const CYCLE_MONTHS_AR = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
 const CYCLE_MONTHS_EN = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
+/** P3-67: «5 نوفمبر 2026» / "5 November 2026" for a YYYY-MM-DD date (empty string if unreadable). */
+export function formatLongDate(dateStr: string, isAr: boolean): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(dateStr || '');
+  if (!m) return '';
+  const names = isAr ? CYCLE_MONTHS_AR : CYCLE_MONTHS_EN;
+  const mo = Number(m[2]);
+  if (mo < 1 || mo > 12) return '';
+  return `${Number(m[3])} ${names[mo - 1]} ${m[1]}`;
+}
+
 /**
  * P3-66: one shared way to write a salary-cycle range, e.g.
  * «27 نوفمبر – 26 ديسمبر 2026» (year once when both ends share it, on both
