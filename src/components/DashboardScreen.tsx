@@ -1,5 +1,5 @@
 import { shouldShowBackupReminder, daysSinceBackup, snoozeBackupReminder } from '../backup';
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { 
   Bell, 
   Eye, 
@@ -75,6 +75,19 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
 }) => {
   const isAr = lang === 'ar';
   const [backupTick, setBackupTick] = React.useState(0);
+  // P3-68: the «saved on <date>» notice hides itself after SAVED_NOTICE_MS. The timer runs only while Home is
+  // showing it (so it starts after the form closed), and pauses while the user touches/focuses it.
+  const SAVED_NOTICE_MS = 8000;
+  const [savedNoticePaused, setSavedNoticePaused] = useState(false);
+  // The callback lives in a ref: App passes a new function every render, which must NOT restart the timer.
+  const dismissSavedRef = useRef(onDismissSavedNotice);
+  dismissSavedRef.current = onDismissSavedNotice;
+  useEffect(() => {
+    if (!savedDateNotice) { setSavedNoticePaused(false); return; } // an unmounted notice can't fire blur/pointerup
+    if (savedNoticePaused) return;
+    const t = setTimeout(() => dismissSavedRef.current?.(), SAVED_NOTICE_MS);
+    return () => clearTimeout(t);
+  }, [savedDateNotice, savedNoticePaused]);
 
   const todayDate = new Date();
   const currentMonthIndex = todayDate.getMonth();
@@ -360,7 +373,14 @@ export const DashboardScreen: React.FC<DashboardScreenProps> = ({
         const shown = formatLongDate(savedDateNotice, isAr);
         if (!shown) return null;
         return (
-          <div className="px-4 pt-3" data-testid="saved-date-notice" role="status">
+          <div
+            className="px-4 pt-3" data-testid="saved-date-notice" role="status"
+            onPointerDown={() => setSavedNoticePaused(true)}
+            onPointerUp={() => setSavedNoticePaused(false)}
+            onPointerCancel={() => setSavedNoticePaused(false)}
+            onFocus={() => setSavedNoticePaused(true)}
+            onBlur={() => setSavedNoticePaused(false)}
+          >
             <div className="rounded-xl px-3 py-2 border bg-emerald-500/5 border-emerald-500/25 flex items-center gap-2">
               <p className="flex-1 text-[11px] text-emerald-300 font-bold leading-snug">
                 {isAr ? `حُفظ المصروف بتاريخ ${shown}` : `Expense saved on ${shown}`}

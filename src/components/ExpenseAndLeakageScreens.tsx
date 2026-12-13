@@ -76,6 +76,8 @@ interface ExpenseAndLeakageScreensProps {
   showBalances: boolean;
   /** P3-67: open the Ledger on this cycle (cycles ago) when it mounts. */
   initialCyclesAgo?: number;
+  /** P3-68: transaction to mark (and scroll to) when the Ledger opens after «View». */
+  highlightTxId?: string | null;
   /** P3-67: called after a plain «Save» of an expense dated before today, right before leaving the form. */
   onBackdatedExpenseSaved?: (date: string) => void;
   onAddExpenseFromForm: (amount: number, categoryEn: string, categoryAr: string, titleEn: string, titleAr: string, date: string, categoryId?: string) => void;
@@ -107,6 +109,7 @@ export const ExpenseAndLeakageScreens: React.FC<ExpenseAndLeakageScreensProps> =
   showBalances,
   onAddExpenseFromForm,
   initialCyclesAgo = 0,
+  highlightTxId = null,
   onBackdatedExpenseSaved,
   commitments,
   installments,
@@ -217,8 +220,25 @@ export const ExpenseAndLeakageScreens: React.FC<ExpenseAndLeakageScreensProps> =
   // 0 = current cycle, 1 = previous, negative = later cycles (P3-57 will bound this).
   const [ledgerCyclesAgo, setLedgerCyclesAgo] = useState<number>(initialCyclesAgo);
   const ledgerNavRange = useMemo(() => getCycleNavRange(salaryDay, transactions), [salaryDay, transactions]);
-  const handlePrevMonth = () => setLedgerCyclesAgo(n => n + 1);
-  const handleNextMonth = () => setLedgerCyclesAgo(n => n - 1);
+  // P3-68: the saved row stays marked for a few seconds (or until the user moves to another cycle).
+  const [markedTxId, setMarkedTxId] = useState<string | null>(highlightTxId);
+  useEffect(() => {
+    if (!markedTxId) return;
+    const t = setTimeout(() => setMarkedTxId(null), 8000);
+    return () => clearTimeout(t);
+  }, [markedTxId]);
+  useEffect(() => {
+    if (!markedTxId || screenId !== 'history') return;
+    // Scroll only the Ledger's own container (scrollIntoView would also move the outer app shell on iOS).
+    const row = document.querySelector(`[data-tx-id="${CSS.escape(markedTxId)}"]`) as HTMLElement | null;
+    const box = row?.closest('.overflow-y-auto') as HTMLElement | null;
+    if (row && box) {
+      const r = row.getBoundingClientRect(), c = box.getBoundingClientRect();
+      box.scrollTo({ top: box.scrollTop + (r.top - c.top) - box.clientHeight / 2 + r.height / 2 });
+    }
+  }, [markedTxId, screenId, ledgerCyclesAgo]);
+  const handlePrevMonth = () => { setMarkedTxId(null); setLedgerCyclesAgo(n => n + 1); };
+  const handleNextMonth = () => { setMarkedTxId(null); setLedgerCyclesAgo(n => n - 1); };
 
   const handleSaveExpense = (e: React.FormEvent, andAddAnother: boolean) => {
     if (e) e.preventDefault();
@@ -1256,7 +1276,10 @@ export const ExpenseAndLeakageScreens: React.FC<ExpenseAndLeakageScreensProps> =
               return (
                 <div 
                   key={tx.id}
-                  className="flex items-center justify-between p-3.5 rounded-2xl bg-emerald-950/5 border border-emerald-950/40 hover:bg-emerald-950/15 transition-all"
+                  data-tx-id={tx.id}
+                  aria-current={tx.id === markedTxId ? 'true' : undefined}
+                  data-testid={tx.id === markedTxId ? 'ledger-marked-row' : undefined}
+                  className={`flex items-center justify-between p-3.5 rounded-2xl border transition-all ${tx.id === markedTxId ? 'bg-emerald-500/10 border-emerald-400/70 ring-1 ring-emerald-400/50' : 'bg-emerald-950/5 border-emerald-950/40 hover:bg-emerald-950/15'}`}
                 >
                   <div className="flex items-center gap-3">
                     <div className={`w-10 h-10 rounded-xl flex items-center justify-center border ${
@@ -1270,6 +1293,11 @@ export const ExpenseAndLeakageScreens: React.FC<ExpenseAndLeakageScreensProps> =
                       <h4 className="text-xs font-bold text-slate-100">
                         {isAr ? tx.titleAr : tx.titleEn}
                       </h4>
+                      {tx.id === markedTxId && (
+                        <span data-testid="ledger-marked-chip" className="inline-block mt-0.5 text-[10px] font-bold text-emerald-300 bg-emerald-500/15 rounded px-1.5 py-0.5">
+                          {isAr ? 'المصروف الذي حفظته' : 'The expense you saved'}
+                        </span>
+                      )}
                       <p className="text-[10px] text-slate-400 mt-0.5 font-sans">
                         {isAr ? tx.categoryAr : tx.categoryEn} • {tx.date}
                       </p>

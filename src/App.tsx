@@ -113,6 +113,9 @@ export default function App() {
   // P3-67: a back-dated expense was just saved (ISO date) → Home offers «View»; the Ledger then opens on its cycle.
   const [savedDateNotice, setSavedDateNotice] = useState<string | null>(null);
   const [ledgerStartAgo, setLedgerStartAgo] = useState<number>(0);
+  // P3-68: id of the transaction added last, and the one to highlight in the Ledger after «View».
+  const lastAddedTxIdRef = useRef<string | null>(null);
+  const [ledgerHighlightId, setLedgerHighlightId] = useState<string | null>(null);
   // P2-05: the Premium screen is unreachable while PREMIUM_UI_ENABLED is false, whatever asks for it.
   const setActiveScreen = (id: ScreenId) => setActiveScreenRaw(id === 'premium' && !PREMIUM_UI_ENABLED ? 'dashboard' : id);
   // «الدخل» (lab): the screen to return to when leaving the Income screen.
@@ -217,7 +220,7 @@ export default function App() {
     // The notice lives only on Home (and the form it came from); the Ledger start cycle only for the Ledger group.
     if (activeScreen !== 'dashboard' && activeScreen !== 'add_expense') setSavedDateNotice(null);
     const inLedgerGroup = activeScreen === 'boxes' || activeScreen === 'add_expense' || activeScreen === 'history' || activeScreen === 'daily_limit' || activeScreen === 'leakage';
-    if (!inLedgerGroup) setLedgerStartAgo(0);
+    if (!inLedgerGroup) { setLedgerStartAgo(0); setLedgerHighlightId(null); }
   }, [activeScreen]);
   const replayTour = () => {
     setActiveScreen('dashboard');
@@ -807,6 +810,7 @@ export default function App() {
       icon: matchedBox?.icon || 'coffee'
     };
     
+    lastAddedTxIdRef.current = newTx.id;
     setTransactions(prev => [newTx, ...prev]);
     // P3-67: any new expense replaces an older «saved on <date>» notice (the Ledger form sets a fresh one right after a back-dated plain Save).
     setSavedDateNotice(null);
@@ -1329,6 +1333,7 @@ export default function App() {
                   onViewSavedExpense={() => {
                     const n = savedDateNotice ? getCyclesAgoForDate(salaryDay, savedDateNotice) : null;
                     setLedgerStartAgo(n ?? 0);
+                    setLedgerHighlightId(lastAddedTxIdRef.current);
                     setSavedDateNotice(null);
                     setActiveScreen('history');
                   }}
@@ -1375,6 +1380,7 @@ export default function App() {
                   showBalances={showBalances}
                   onAddExpenseFromForm={handleAddExpense}
                   initialCyclesAgo={ledgerStartAgo}
+                  highlightTxId={ledgerHighlightId}
                   onBackdatedExpenseSaved={(d) => setSavedDateNotice(d)}
                   commitments={commitments}
                   installments={installments}
