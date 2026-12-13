@@ -526,6 +526,51 @@ export function getCycleBounds(
   return { cycleStart, cycleEnd };
 }
 
+/**
+ * P3-57: how many cycles back (positive) or ahead (negative) the cycle that
+ * CONTAINS `dateStr` is, relative to the current one. Cycle starts fall in
+ * consecutive months, so this is the month difference of the two cycle starts.
+ * Returns null for an unreadable date.
+ */
+export function getCyclesAgoForDate(salaryDay: number, dateStr: string, curStart?: Date): number | null {
+  if (typeof dateStr !== 'string') return null;
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(dateStr);
+  if (!m) return null;
+  const y = Number(m[1]), mo = Number(m[2]), d = Number(m[3]);
+  // Reject impossible dates (month 13, 31 Feb, ...) and absurd years: an
+  // imported 1900 or 2999 must not stretch the navigator to thousands of taps.
+  const probe = new Date(y, mo - 1, d);
+  if (probe.getFullYear() !== y || probe.getMonth() !== mo - 1 || probe.getDate() !== d) return null;
+  const nowYear = new Date().getFullYear();
+  if (y < 2000 || y > nowYear + 5) return null;
+  const cur = curStart ?? getCycleBounds(salaryDay, 0).cycleStart;
+  const { cycleStart: at } = getCycleBounds(salaryDay, 0, dateStr.slice(0, 10));
+  return (cur.getFullYear() * 12 + cur.getMonth()) - (at.getFullYear() * 12 + at.getMonth());
+}
+
+/**
+ * P3-57: the cycles a period navigator may reach, from the user's own data.
+ * `maxAgo` = how far back (0 when nothing is older than the current cycle).
+ * `minAgo` = how far ahead (<= 0; 0 means «next» is disabled at the current
+ * cycle). Future-dated items (paid commitments/installments dated on their
+ * due day, other income, imports) keep their later cycle reachable.
+ */
+export function getCycleNavRange(
+  salaryDay: number,
+  items: ReadonlyArray<{ date: string }>
+): { maxAgo: number; minAgo: number } {
+  let maxAgo = 0;
+  let minAgo = 0;
+  const curStart = getCycleBounds(salaryDay, 0).cycleStart;
+  for (const it of items) {
+    const n = getCyclesAgoForDate(salaryDay, it.date, curStart);
+    if (n === null) continue;
+    if (n > maxAgo) maxAgo = n;
+    if (n < minAgo) minAgo = n;
+  }
+  return { maxAgo, minAgo };
+}
+
 const CYCLE_MONTHS_AR = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
 const CYCLE_MONTHS_EN = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 

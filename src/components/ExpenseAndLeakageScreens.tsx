@@ -50,7 +50,7 @@ import {
   Search,
 } from 'lucide-react';
 import { AppLanguage, ScreenId, Transaction, SavingBox, Commitment, Installment, FinancialGoal } from '../types';
-import { parseAmountInput, formatMoney, computeLiveSpent, getCycleBounds, sumAmounts, parseLocalDateOnly, todayLocalISO, sumCarriedCommitments, sumReservedInstallments, formatCycleRange } from '../utils';
+import { parseAmountInput, formatMoney, computeLiveSpent, getCycleBounds, sumAmounts, parseLocalDateOnly, todayLocalISO, sumCarriedCommitments, sumReservedInstallments, formatCycleRange, getCycleNavRange } from '../utils';
 
 import { EMOJI_SECTIONS } from '../emojiSections';
 import PeriodNavigator from './PeriodNavigator';
@@ -210,6 +210,7 @@ export const ExpenseAndLeakageScreens: React.FC<ExpenseAndLeakageScreensProps> =
   // P3-66: the Ledger browses SALARY CYCLES (same windows as Home and Reports).
   // 0 = current cycle, 1 = previous, negative = later cycles (P3-57 will bound this).
   const [ledgerCyclesAgo, setLedgerCyclesAgo] = useState<number>(0);
+  const ledgerNavRange = useMemo(() => getCycleNavRange(salaryDay, transactions), [salaryDay, transactions]);
   const handlePrevMonth = () => setLedgerCyclesAgo(n => n + 1);
   const handleNextMonth = () => setLedgerCyclesAgo(n => n - 1);
 
@@ -1212,6 +1213,8 @@ export const ExpenseAndLeakageScreens: React.FC<ExpenseAndLeakageScreensProps> =
           onNext={handleNextMonth}
           previousLabel={isAr ? "الدورة السابقة" : "Previous cycle"}
           nextLabel={isAr ? "الدورة التالية" : "Next cycle"}
+          previousDisabled={ledgerCyclesAgo >= ledgerNavRange.maxAgo}
+          nextDisabled={ledgerCyclesAgo <= ledgerNavRange.minAgo}
         />
 
         {/* Ledger items */}

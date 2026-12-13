@@ -45,7 +45,7 @@ import {
   KidsCard
 } from '../types';
 import type { InstallmentPaymentRow, CommitmentCarriedRow } from '../utils';
-import { MAX_AMOUNT, toAsciiDigits, ZAKAT_UI_ENABLED, PREMIUM_UI_ENABLED, visibleGoals, goalDisplayTitle, parseLocalDateOnly, formatMoney, getCommitmentDueDateInCycle, payCarriedPayment, undoCarriedPayment, dismissCarriedPayment, restoreDismissedCarriedPayment, cancelInstallmentExtension, parseIso, nextInstallmentDue, formatDayMonth, parseDueDayInput, getInstallmentPaymentRows, formatDaysLate, isoDate, getCycleBounds, formatCycleRange, sumAmounts, getBnplGuardianStatus, projectBnplRatio, getZakatEstimate, computeEqualSplit, getTotalOwedToUser, buildSplitShareText, createDemoLinkedAccount, getLinkedAccountsTotal, createDemoKidsCard, todayLocalISO, isValidBackupShape, sortCommitmentsByDueProximity, resolveCommitmentPaidDate, getCommitmentCarriedRows, payCarriedCommitment, undoPaidCarriedCommitment, dismissCarriedCommitment, restoreDismissedCarriedCommitment, extendCarriedCommitment, cancelCarriedCommitmentExtension } from '../utils';
+import { MAX_AMOUNT, toAsciiDigits, ZAKAT_UI_ENABLED, PREMIUM_UI_ENABLED, visibleGoals, goalDisplayTitle, parseLocalDateOnly, formatMoney, getCommitmentDueDateInCycle, payCarriedPayment, undoCarriedPayment, dismissCarriedPayment, restoreDismissedCarriedPayment, cancelInstallmentExtension, parseIso, nextInstallmentDue, formatDayMonth, parseDueDayInput, getInstallmentPaymentRows, formatDaysLate, isoDate, getCycleBounds, formatCycleRange, getCycleNavRange, sumAmounts, getBnplGuardianStatus, projectBnplRatio, getZakatEstimate, computeEqualSplit, getTotalOwedToUser, buildSplitShareText, createDemoLinkedAccount, getLinkedAccountsTotal, createDemoKidsCard, todayLocalISO, isValidBackupShape, sortCommitmentsByDueProximity, resolveCommitmentPaidDate, getCommitmentCarriedRows, payCarriedCommitment, undoPaidCarriedCommitment, dismissCarriedCommitment, restoreDismissedCarriedCommitment, extendCarriedCommitment, cancelCarriedCommitmentExtension } from '../utils';
 import { CURRENCIES, getCurrency } from '../currencies';
 import { getProvidersForCurrency, getProvider } from '../bnplProviders';
 import { supabase } from '../supabaseClient';
@@ -1360,6 +1360,8 @@ export const ManagementScreens: React.FC<ManagementScreensProps> = ({
 
     return {
       curMonthYearStr,
+      // P3-57: Reports only counts expenses, so its range follows expenses.
+      reportsMaxAgo: getCycleNavRange(salaryDay, (transactions || []).filter(t => t.type === 'expense')).maxAgo,
       isMonthEffectivelyEmpty,
       w1Sum, w2Sum, w3Sum, w4Sum,
       w1Percent, w2Percent, w3Percent, w4Percent,
@@ -2597,6 +2599,7 @@ export const ManagementScreens: React.FC<ManagementScreensProps> = ({
     // which only recomputes when its real inputs change.
     const {
       curMonthYearStr,
+      reportsMaxAgo,
       isMonthEffectivelyEmpty,
       w1Sum, w2Sum, w3Sum, w4Sum,
       w1Percent, w2Percent, w3Percent, w4Percent,
@@ -2624,6 +2627,7 @@ export const ManagementScreens: React.FC<ManagementScreensProps> = ({
           onNext={() => setReportsCyclesAgo(prev => Math.max(0, prev - 1))}
           previousLabel={isAr ? "الدورة السابقة" : "Previous cycle"}
           nextLabel={isAr ? "الدورة التالية" : "Next cycle"}
+          previousDisabled={reportsCyclesAgo >= reportsMaxAgo}
           nextDisabled={reportsCyclesAgo === 0}
         />
 
