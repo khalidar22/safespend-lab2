@@ -109,7 +109,7 @@ export const SplashLanguageOnboarding: React.FC<SplashLanguageOnboardingProps> =
         <div className="flex flex-col gap-3">
           <button
             onClick={() => onNavigate('language')}
-            className="w-full py-4 px-3 rounded-2xl bg-gradient-to-r from-emerald-400 to-teal-500 hover:from-emerald-300 hover:to-teal-400 text-[#030d0a] text-sm font-black tracking-wide shadow-xl shadow-emerald-500/25 hover:scale-[1.03] active:scale-95 transition-all duration-200 flex flex-wrap items-center justify-center gap-2.5 border border-emerald-300/50 cursor-pointer"
+            className="w-full py-4 px-3 rounded-2xl bg-gradient-to-r from-emerald-400 to-teal-500 hover:from-emerald-300 hover:to-teal-400 text-[#030d0a] text-sm font-extrabold tracking-wide shadow-xl shadow-emerald-500/25 hover:scale-[1.03] active:scale-95 transition-all duration-200 flex flex-wrap items-center justify-center gap-2.5 border border-emerald-300/50 cursor-pointer"
           >
             <span className="font-extrabold flex flex-wrap items-center justify-center gap-2">
               <span>ابدأ الآن</span>

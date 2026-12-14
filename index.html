@@ -5,10 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>الصرف الآمن — Lab2 | SafeSpend — Lab2</title>
     <meta name="description" content="SafeSpend warns you before a Buy-Now-Pay-Later installment crosses your safe limit — the debt-safe budgeting app, not just another spending tracker." />
-    <!-- Google Fonts for bilingual typography -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;500;600;700;800&family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+    <!-- P3-09: first-paint fonts are self-hosted (declared in src/index.css); preload the two Cairo subsets every screen needs -->
+    <link rel="preload" as="font" type="font/woff2" crossorigin href="/src/assets/fonts/cairo-arabic-wght-normal.woff2">
+    <link rel="preload" as="font" type="font/woff2" crossorigin href="/src/assets/fonts/cairo-latin-wght-normal.woff2">
   </head>
   <body class="bg-[#050B0A] text-slate-100 min-h-screen">
     <div id="root"></div>

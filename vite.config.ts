@@ -13,14 +13,14 @@ function buildId(): string {
 
 // P2-06: Content-Security-Policy, injected into the BUILT page only (the dev server needs inline
 // scripts for hot reload). A <meta> tag supports just these directives; the rest of the headers a
-// static GitHub Pages site cannot set. Only the app's own files, Google Fonts and the (currently
+// static GitHub Pages site cannot set. Only the app's own files (fonts included) and the (currently
 // hidden) Supabase sync endpoint are allowed.
 const SUPABASE_HOST = 'lwhgxqxfsgeudouqcuvr.supabase.co';
 const CSP = [
   "default-src 'self'",
   "script-src 'self'",
-  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-  "font-src 'self' https://fonts.gstatic.com data:",
+  "style-src 'self' 'unsafe-inline'",
+  "font-src 'self' data:",
   "img-src 'self' data: blob:",
   `connect-src 'self' https://${SUPABASE_HOST} wss://${SUPABASE_HOST}`,
   "object-src 'none'",
