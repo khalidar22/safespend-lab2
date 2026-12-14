@@ -2015,7 +2015,7 @@ export const ManagementScreens: React.FC<ManagementScreensProps> = ({
                 inputMode="numeric"
                 data-testid="inst-due-day"
                 value={instDueDay}
-                onChange={e => { setInstDueDay(e.target.value); if (instDueDayError) setInstDueDayError(false); }}
+                onChange={e => { setInstDueDay(toAsciiDigits(e.target.value)); if (instDueDayError) setInstDueDayError(false); }}
                 placeholder={isAr ? "مثال: 15" : "e.g. 15"}
                 className={`bg-[#030d0a] border px-3 py-2 text-xs rounded-xl text-white ${instDueDayError ? 'border-rose-500' : 'border-emerald-950'}`}
                 maxLength={2}

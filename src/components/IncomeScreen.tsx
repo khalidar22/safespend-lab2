@@ -3,7 +3,7 @@ import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { AppLanguage, Transaction, FinancialGoal } from '../types';
 import { MainIncomeFields } from './MainIncomeFields';
 import { OtherIncomeSection } from './OtherIncomeSection';
-import { parseAmountInput, formatMoney } from '../utils';
+import { typedAmountEvent, parseAmountInput, formatMoney } from '../utils';
 
 // «الدخل» (lab): one place for all income — the main income (source, amount,
 // pay day) and, right under it, «دخل آخر». Reached from the dashboard's
@@ -103,10 +103,10 @@ export const IncomeScreen: React.FC<Props> = ({
             </p>
           )}
           <input
-            type="text" inputMode="decimal" value={balanceText} data-testid="current-balance-input"
-            onChange={(e) => { setBalanceText(e.target.value); setBalanceError(''); }}
+            type="text" inputMode="decimal" dir="ltr" value={balanceText} data-testid="current-balance-input"
+            onChange={(e) => { setBalanceText(typedAmountEvent(e)); setBalanceError(''); }}
             placeholder={isAr ? 'مثال: 6000' : 'e.g. 6000'}
-            className="w-full px-3 py-2.5 bg-[#030d0a] border border-emerald-950 rounded-xl text-xs text-white focus:outline-none focus:border-emerald-500"
+            className="w-full rtl:text-right px-3 py-2.5 bg-[#030d0a] border border-emerald-950 rounded-xl text-xs text-white focus:outline-none focus:border-emerald-500"
           />
           {balanceError && <p className="text-[10px] text-rose-400" role="alert">{balanceError}</p>}
           <div className="flex gap-2">

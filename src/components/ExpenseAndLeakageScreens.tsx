@@ -50,7 +50,7 @@ import {
   Search,
 } from 'lucide-react';
 import { AppLanguage, ScreenId, Transaction, SavingBox, Commitment, Installment, FinancialGoal } from '../types';
-import { parseAmountInput, formatMoney, computeLiveSpent, getCycleBounds, sumAmounts, parseLocalDateOnly, todayLocalISO, sumCarriedCommitments, sumReservedInstallments, formatCycleRange, getCycleNavRange, formatLongDate, getCyclesAgoForDate } from '../utils';
+import { typedAmountEvent, parseAmountInput, formatMoney, computeLiveSpent, getCycleBounds, sumAmounts, parseLocalDateOnly, todayLocalISO, sumCarriedCommitments, sumReservedInstallments, formatCycleRange, getCycleNavRange, formatLongDate, getCyclesAgoForDate } from '../utils';
 
 import { EMOJI_SECTIONS } from '../emojiSections';
 import PeriodNavigator from './PeriodNavigator';
@@ -674,12 +674,12 @@ export const ExpenseAndLeakageScreens: React.FC<ExpenseAndLeakageScreensProps> =
                   </label>
                   <input
                     type="text"
-                    inputMode="decimal"
+                    inputMode="decimal" dir="ltr"
                     value={newBoxLimit}
-                    onChange={(e) => { setNewBoxLimit(e.target.value); setNewBoxLimitError(''); }}
+                    onChange={(e) => { setNewBoxLimit(typedAmountEvent(e)); setNewBoxLimitError(''); }}
                     placeholder="e.g. 1500"
                     data-testid="box-limit-input"
-                    className="w-full px-3 py-2 bg-[#020d0a] border border-emerald-950 rounded-xl text-xs text-white focus:outline-none focus:border-emerald-500"
+                    className="w-full rtl:text-right px-3 py-2 bg-[#020d0a] border border-emerald-950 rounded-xl text-xs text-white focus:outline-none focus:border-emerald-500"
                   />
                   <p className="text-[9px] text-slate-500 mt-1">
                     {isAr ? "اكتب 0 أو اتركه فارغاً إن لم تريد حداً لهذه الفئة (بلا حد)." : "Enter 0 or leave empty for no limit on this category."}
@@ -956,9 +956,9 @@ export const ExpenseAndLeakageScreens: React.FC<ExpenseAndLeakageScreensProps> =
             <div className="relative w-full max-w-[180px] mx-auto mt-2">
               <input 
                 type="text" 
-                inputMode="decimal"
+                inputMode="decimal" dir="ltr"
                 value={expenseAmount}
-                onChange={e => { setExpenseAmount(e.target.value); if (amountError) setAmountError(''); }}
+                onChange={e => { setExpenseAmount(typedAmountEvent(e)); if (amountError) setAmountError(''); }}
                 className="w-full text-center text-3xl font-extrabold text-white bg-transparent border-b-2 border-emerald-500/30 focus:border-emerald-500 focus:outline-none font-display py-1"
                 placeholder="0.00"
                 required

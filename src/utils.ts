@@ -210,6 +210,38 @@ export function toAsciiDigits(raw: string): string {
   });
 }
 
+/**
+ * P3-69: normalises a typed amount AS IT IS TYPED: digits of any writing system -> 0-9,
+ * Arabic decimal separator ٫ -> '.', Arabic thousands ٬ and comma ، -> ','. Same length
+ * (one char -> one char) so the caret stays where it was. parseAmountInput still accepts
+ * the original forms (pasted text, old saved state).
+ */
+export function typedAmount(raw: string): string {
+  return toAsciiDigits(raw).replace(/[٫．。]/g, '.').replace(/[٬،，]/g, ',');
+}
+
+/**
+ * P3-69: `typedAmount` for an <input> onChange. React rewrites the value when it differs
+ * from what was typed, which throws the caret to the end; put it back (same length, so the
+ * old position is valid). No-op when nothing was converted.
+ */
+export function typedAmountEvent(e: { target: HTMLInputElement; nativeEvent?: Event }): string {
+  const el = e.target;
+  const raw = el.value;
+  // Leave an in-progress IME composition alone (parseAmountInput converts at save anyway).
+  if ((e.nativeEvent as InputEvent | undefined)?.isComposing) return raw;
+  const typed = typedAmount(raw);
+  if (typed !== raw) {
+    const pos = el.selectionStart;
+    if (pos !== null) {
+      // Astral digits (e.g. mathematical bold) are 2 UTF-16 units and become 1.
+      const newPos = typedAmount(raw.slice(0, pos)).length;
+      requestAnimationFrame(() => { try { el.setSelectionRange(newPos, newPos); } catch { /* ignore */ } });
+    }
+  }
+  return typed;
+}
+
 // Item 1 (lab): accepts Arabic-Indic digits like the amount fields do.
 // Returns the day as a string "1".."31", or null if invalid.
 export function parseDueDayInput(raw: string): string | null {

@@ -1,7 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Briefcase, Calendar } from 'lucide-react';
 import { AppLanguage } from '../types';
-import { parseAmountInput, getCycleBounds } from '../utils';
+import { typedAmountEvent, parseAmountInput, getCycleBounds } from '../utils';
 
 // The "main income" fields (source name, monthly amount, pay day). Shared by the
 // onboarding «إعداد الدخل» step and the post-setup «الدخل» screen. `children`
@@ -72,12 +72,12 @@ export const MainIncomeFields: React.FC<Props> = ({
               <div className="relative">
                 <input
                   type="text"
-                  inputMode="decimal"
+                  inputMode="decimal" dir="ltr"
                   value={salaryText}
                   onChange={(e) => {
                     // Keeps the M17 guards: never store a non-finite value, cap at
                     // 10 million. Invalid/half-typed text keeps the previous valid value.
-                    const txt = e.target.value;
+                    const txt = typedAmountEvent(e);
                     setSalaryText(txt);
                     if (txt.trim() === '') { if (emptyMeansZero) { lastSalaryRef.current = 0; setUserSalary(0); } return; }
                     const r = parseAmountInput(txt);
@@ -86,7 +86,7 @@ export const MainIncomeFields: React.FC<Props> = ({
                     lastSalaryRef.current = v;
                     setUserSalary(v);
                   }}
-                  className="w-full px-4 py-2.5 bg-[#051411] border border-emerald-950 rounded-xl text-xs text-white font-mono font-bold focus:outline-none focus:border-emerald-500"
+                  className="w-full rtl:text-right px-4 py-2.5 bg-[#051411] border border-emerald-950 rounded-xl text-xs text-white font-mono font-bold focus:outline-none focus:border-emerald-500"
                   placeholder="15000"
                 />
               </div>

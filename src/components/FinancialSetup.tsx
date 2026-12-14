@@ -18,7 +18,7 @@ import {
 import { AppLanguage, ScreenId, Commitment, Transaction } from '../types';
 import { MainIncomeFields } from './MainIncomeFields';
 import { OtherIncomeSection } from './OtherIncomeSection';
-import { resolveCommitmentPaidDate, parseAmountInput, lenientAmount, formatMoney } from '../utils';
+import { typedAmountEvent, toAsciiDigits, resolveCommitmentPaidDate, parseAmountInput, lenientAmount, formatMoney } from '../utils';
 
 // H14 fix: for a brand-new user `commitments` starts as [] (App.tsx), so the
 // "Commitments Setup Checklist" screen below (the final, MANDATORY onboarding
@@ -443,7 +443,7 @@ export const FinancialSetup: React.FC<FinancialSetupProps> = ({
                   <div className="flex items-center gap-1">
                     <input
                       type="text"
-                      inputMode="decimal"
+                      inputMode="decimal" dir="ltr"
                       // While this row's field is focused it shows the separately
                       // tracked typed string (starts as the current amount, selected,
                       // so typing replaces it); otherwise the saved amount. P3-37: the
@@ -467,8 +467,9 @@ export const FinancialSetup: React.FC<FinancialSetupProps> = ({
                         requestAnimationFrame(() => { try { t.setSelectionRange(0, t.value.length); } catch { /* ignore */ } });
                       }}
                       onChange={(e) => {
-                        setEditingAmountRowValue(e.target.value);
-                        const val = lenientAmount(e.target.value);
+                        const typed = typedAmountEvent(e);
+                        setEditingAmountRowValue(typed);
+                        const val = lenientAmount(typed);
                         // Only store a valid positive amount; while the text is empty/partial the saved amount stays as it was.
                         if (val > 0) setCommitments(prev => prev.map(c => c.id === comm.id ? { ...c, amount: val } : c));
                       }}
@@ -680,7 +681,7 @@ export const FinancialSetup: React.FC<FinancialSetupProps> = ({
                   </span>
                   <input
                     type="text"
-                    inputMode="decimal"
+                    inputMode="decimal" dir="ltr"
                     // BUG FIX (#5): same controlled-input fix as the per-row
                     // amount field — while focused, show the separately
                     // tracked typed string (which can be genuinely empty)
@@ -698,8 +699,9 @@ export const FinancialSetup: React.FC<FinancialSetupProps> = ({
                       requestAnimationFrame(() => { try { t.setSelectionRange(0, t.value.length); } catch { /* ignore */ } });
                     }}
                     onChange={e => {
-                      setCustomAmountDisplay(e.target.value);
-                      const v = lenientAmount(e.target.value);
+                      const typed = typedAmountEvent(e);
+                      setCustomAmountDisplay(typed);
+                      const v = lenientAmount(typed);
                       if (v > 0) { setCustomAmount(v); setCustomAmountError(''); }
                     }}
                     onBlur={() => {
@@ -709,7 +711,7 @@ export const FinancialSetup: React.FC<FinancialSetupProps> = ({
                     placeholder={isAr ? "مثال: 100" : "e.g. 100"}
                     min="0.01"
                     step="0.01"
-                    className={`bg-[#030d0a] border border-emerald-950 px-2 py-1.5 rounded text-[10px] text-white font-mono placeholder:text-slate-500/70 placeholder:font-normal ${editingCommitmentIsPaid ? 'opacity-60 cursor-not-allowed' : ''}`}
+                    className={`rtl:text-right bg-[#030d0a] border border-emerald-950 px-2 py-1.5 rounded text-[10px] text-white font-mono placeholder:text-slate-500/70 placeholder:font-normal ${editingCommitmentIsPaid ? 'opacity-60 cursor-not-allowed' : ''}`}
                     aria-invalid={customAmountError ? true : undefined}
                   />
                   {editingCommitmentIsPaid && (
@@ -731,7 +733,7 @@ export const FinancialSetup: React.FC<FinancialSetupProps> = ({
                   <input 
                     type="text" 
                     value={customDay}
-                    onChange={e => setCustomDay(e.target.value)}
+                    onChange={e => setCustomDay(toAsciiDigits(e.target.value))}
                     placeholder={isAr ? "مثال: 25" : "e.g. 25"} 
                     className="bg-[#030d0a] border border-emerald-950 px-2 py-1.5 rounded text-[10px] text-white font-mono"
                   />

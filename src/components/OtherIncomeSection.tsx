@@ -6,6 +6,7 @@ import {
   isOtherIncome,
   sumOtherIncomeForCycle,
   getCycleBounds,
+  typedAmountEvent,
   parseAmountInput,
   todayLocalISO,
   formatMoney,
@@ -325,12 +326,12 @@ export const OtherIncomeSection: React.FC<Props> = ({
             <label className="text-[10px] text-emerald-400 font-bold">{isAr ? 'المبلغ' : 'Amount'}</label>
             <input
               type="text"
-              inputMode="decimal"
+              inputMode="decimal" dir="ltr"
               data-testid="oi-amount"
               value={amountText}
-              onChange={(e) => { setAmountText(e.target.value); setError(''); }}
+              onChange={(e) => { setAmountText(typedAmountEvent(e)); setError(''); }}
               placeholder="0"
-              className="w-full px-3 py-2.5 bg-[#020d0a] border border-emerald-950 rounded-xl text-xs text-white focus:outline-none focus:border-emerald-500"
+              className="w-full rtl:text-right px-3 py-2.5 bg-[#020d0a] border border-emerald-950 rounded-xl text-xs text-white focus:outline-none focus:border-emerald-500"
             />
           </div>
 
