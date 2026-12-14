@@ -66,8 +66,8 @@ import { loadAppState, saveAppState, saveConflictBackup, blockSavesForReset, get
 import { buildBackupFile, markBackupDone } from './backup';
 import { CURRENCIES } from './currencies';
 import { KEY_APP_STATE, KEY_DEMO_NOTICE_SEEN, KEY_TOUR_SEEN, ALL_LAB_KEYS } from './storageKeys';
-import { supabase } from './supabaseClient';
-import { syncCycle } from './syncRecords';
+import { getSupabase } from './supabaseLazy';
+import { syncCycle, SYNC_ENABLED } from './syncRecords';
 
 // Modular Screen Components
 import { DashboardScreen } from './components/DashboardScreen';
@@ -248,7 +248,10 @@ export default function App() {
     let cancelled = false;
 
     const checkCloud = async () => {
+      // P3-10: sync is off in Lab2, so do not even load/create the Supabase client at startup.
+      if (!SYNC_ENABLED) return;
       try {
+        const supabase = await getSupabase();
         const { data } = await supabase.auth.getSession();
         if (!data.session || cancelled) return;
         const before = loadAppState();

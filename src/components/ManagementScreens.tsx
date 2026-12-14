@@ -48,7 +48,7 @@ import type { InstallmentPaymentRow, CommitmentCarriedRow } from '../utils';
 import { MAX_AMOUNT, toAsciiDigits, ZAKAT_UI_ENABLED, PREMIUM_UI_ENABLED, visibleGoals, goalDisplayTitle, parseLocalDateOnly, formatMoney, getCommitmentDueDateInCycle, payCarriedPayment, undoCarriedPayment, dismissCarriedPayment, restoreDismissedCarriedPayment, cancelInstallmentExtension, parseIso, nextInstallmentDue, formatDayMonth, parseDueDayInput, getInstallmentPaymentRows, formatDaysLate, isoDate, getCycleBounds, formatCycleRange, getCycleNavRange, sumAmounts, getBnplGuardianStatus, projectBnplRatio, getZakatEstimate, computeEqualSplit, getTotalOwedToUser, buildSplitShareText, createDemoLinkedAccount, getLinkedAccountsTotal, createDemoKidsCard, todayLocalISO, isValidBackupShape, sortCommitmentsByDueProximity, resolveCommitmentPaidDate, getCommitmentCarriedRows, payCarriedCommitment, undoPaidCarriedCommitment, dismissCarriedCommitment, restoreDismissedCarriedCommitment, extendCarriedCommitment, cancelCarriedCommitmentExtension } from '../utils';
 import { CURRENCIES, getCurrency } from '../currencies';
 import { getProvidersForCurrency, getProvider } from '../bnplProviders';
-import { supabase } from '../supabaseClient';
+import { getSupabase } from '../supabaseLazy';
 import { KEY_APP_STATE } from '../storageKeys';
 import { buildBackupFile, checkBackupFile, markBackupDone, daysSinceBackup, saveUndoCopy, loadUndoCopy, clearUndoCopy, requestPersistentStorage } from '../backup';
 import { loadAppState, saveConflictBackup, loadConflictBackup, clearConflictBackup } from '../storage';
@@ -242,6 +242,11 @@ export const ManagementScreens: React.FC<ManagementScreensProps> = ({
       setSyncUploadStatus('success');
     };
 
+    // P3-10: with sync off there is nothing to restore or listen to; skip loading the client.
+    if (!SYNC_ENABLED) return;
+    let unsubscribe: (() => void) | null = null;
+    getSupabase().then(supabase => {
+    if (!isMounted) return;
     supabase.auth.getSession().then(({ data }) => {
       if (!isMounted) return;
       setSyncSession(data.session ?? null);
@@ -260,10 +265,12 @@ export const ManagementScreens: React.FC<ManagementScreensProps> = ({
         reconcileWithCloud();
       }
     });
+    if (isMounted) unsubscribe = () => listener.subscription.unsubscribe(); else listener.subscription.unsubscribe();
+    }).catch(() => { /* client failed to load: sync UI stays idle */ });
 
     return () => {
       isMounted = false;
-      listener.subscription.unsubscribe();
+      unsubscribe?.();
     };
   }, []);
 
@@ -278,6 +285,7 @@ export const ManagementScreens: React.FC<ManagementScreensProps> = ({
     setSyncErrorMsg('');
     setSyncCode('');
     try {
+      const supabase = await getSupabase();
       const { error } = await supabase.auth.signInWithOtp({
         email: trimmedEmail,
         options: { emailRedirectTo: window.location.href },
@@ -311,6 +319,7 @@ export const ManagementScreens: React.FC<ManagementScreensProps> = ({
     setSyncStatus('verifying');
     setSyncErrorMsg('');
     try {
+      const supabase = await getSupabase();
       const { error } = await supabase.auth.verifyOtp({
         email: syncEmail.trim(),
         token: code,
@@ -371,6 +380,7 @@ export const ManagementScreens: React.FC<ManagementScreensProps> = ({
   };
 
   const handleSyncSignOut = async () => {
+    const supabase = await getSupabase();
     await supabase.auth.signOut();
     setSyncSession(null);
     setSyncStatus('idle');

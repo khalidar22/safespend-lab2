@@ -71,7 +71,7 @@
 // monitored risk rather than a blocker — see the design doc for the fuller
 // writeup and possible future mitigations (e.g. a second-tab warning).
 
-import { supabase } from './supabaseClient';
+import { getSupabase } from './supabaseLazy';
 import { KEY_RECORDS_SNAPSHOT, KEY_RECORDS_CURSOR } from './storageKeys';
 
 // ---------------------------------------------------------------------------
@@ -448,6 +448,8 @@ export async function syncCycle(getState: () => any): Promise<SyncResult> {
     const localState = getState();
     if (!localState) return { ok: false, pushed: 0, pulled: 0, error: 'no-local-state' };
 
+    // P3-10: loaded on demand; the state was already read above (the getter must run before the first await).
+    const supabase = await getSupabase();
     const { data: sessionData } = await supabase.auth.getSession();
     const session = sessionData?.session;
     if (!session) return { ok: false, pushed: 0, pulled: 0, error: 'not-signed-in' };
