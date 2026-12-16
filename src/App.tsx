@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useRef, lazy, Suspense } from 'react';
 import { 
   Smartphone, 
   Globe, 
@@ -73,10 +73,27 @@ import { syncCycle, SYNC_ENABLED } from './syncRecords';
 import { DashboardScreen } from './components/DashboardScreen';
 import { CoachMarksTour } from './components/CoachMarksTour';
 import { SplashLanguageOnboarding } from './components/SplashLanguageOnboarding';
-import { FinancialSetup } from './components/FinancialSetup';
-import { IncomeScreen } from './components/IncomeScreen';
-import { ExpenseAndLeakageScreens } from './components/ExpenseAndLeakageScreens';
-import { ManagementScreens } from './components/ManagementScreens';
+import { ScreenErrorBoundary } from './components/ScreenErrorBoundary';
+// P3-70: the heavy screens are separate chunks (first load is Home only); they are prefetched
+// shortly after first paint so a tab tap is normally instant (see prefetchScreens below).
+const loadFinancialSetup = () => import('./components/FinancialSetup').then(m => ({ default: m.FinancialSetup }));
+const loadIncomeScreen = () => import('./components/IncomeScreen').then(m => ({ default: m.IncomeScreen }));
+const loadExpenseScreens = () => import('./components/ExpenseAndLeakageScreens').then(m => ({ default: m.ExpenseAndLeakageScreens }));
+const loadManagementScreens = () => import('./components/ManagementScreens').then(m => ({ default: m.ManagementScreens }));
+const FinancialSetup = lazy(loadFinancialSetup);
+const IncomeScreen = lazy(loadIncomeScreen);
+const ExpenseAndLeakageScreens = lazy(loadExpenseScreens);
+const ManagementScreens = lazy(loadManagementScreens);
+/** Fetch the lazy chunks in the background (idle, after load). Failures are ignored: the real render retries. */
+function prefetchScreens(firstRun: boolean) {
+  // A brand-new user (nothing saved yet) goes splash -> setup first, so fetch the setup screens first.
+  const order = firstRun
+    ? [loadFinancialSetup, loadIncomeScreen, loadExpenseScreens, loadManagementScreens]
+    : [loadManagementScreens, loadExpenseScreens, loadIncomeScreen, loadFinancialSetup];
+  order.forEach((load, i) => {
+    setTimeout(() => { load().catch(() => { /* ignored */ }); }, 1500 + i * 400);
+  });
+}
 
 export default function App() {
   // Load/save logic now lives in src/storage.ts (Phase 1 of the optional
@@ -206,6 +223,16 @@ export default function App() {
     }
     setShowTour(false);
   };
+  // P3-70: warm the lazy screen chunks once the page has loaded (idle, one by one).
+  useEffect(() => {
+    // Decided from the state loaded before the first render (auto-save writes KEY_APP_STATE right after it).
+    const firstRun = !savedState;
+    const run = () => prefetchScreens(firstRun);
+    if (document.readyState === 'complete') { run(); return; }
+    window.addEventListener('load', run, { once: true });
+    return () => window.removeEventListener('load', run);
+  }, []);
+
   useEffect(() => {
     if (activeScreen !== 'dashboard' || showWelcomeDemoNotice) return;
     try {
@@ -1253,6 +1280,8 @@ export default function App() {
 
             {/* ROUTER: Render currently active screen layout inside smartphone */}
             <div className="flex-1 min-h-0 overflow-hidden relative flex flex-col w-full pb-[env(safe-area-inset-bottom,0px)]">
+              <ScreenErrorBoundary resetKey={activeScreen} isAr={lang === 'ar'}>
+              <Suspense fallback={<div role="status" aria-busy="true" data-testid="screen-loading" className="flex-1 flex items-center justify-center"><span className="sr-only">{lang === 'ar' ? 'جارٍ التحميل' : 'Loading'}</span><div className="w-8 h-8 rounded-full border-2 border-emerald-500/30 border-t-emerald-400 animate-spin motion-reduce:animate-none" /></div>}>
               
               {/* 1, 2, 3: Splash / Language / Onboarding */}
               {(activeScreen === 'splash' || activeScreen === 'language' || activeScreen === 'currency_setup' || activeScreen === 'onboarding') && (
@@ -1443,6 +1472,8 @@ export default function App() {
                 />
               )}
 
+              </Suspense>
+              </ScreenErrorBoundary>
             </div>
 
             {/* 1.5. IN-APP ALERTS & NOTIFICATIONS CENTER */}
