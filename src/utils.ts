@@ -211,6 +211,50 @@ export function toAsciiDigits(raw: string): string {
 }
 
 /**
+ * P3-62: which payment (if any) owns this transaction. A transaction written by a commitment,
+ * installment, split-bill or goal-withdrawal flow is referenced by that record (linkedTxId /
+ * paidCarried[].txId / goalId). Deleting it from the Ledger would leave the record «paid» with
+ * no transaction (the amount then vanishes from both «spent» and «reserved»), so the Ledger
+ * must send the user to the owning screen to undo properly. Detected by id references only
+ * (never by id prefix). Returns null for ordinary / orphan transactions.
+ */
+export type LinkedPaymentKind = 'commitment' | 'installment' | 'split' | 'goal';
+export interface LinkedPayment { kind: LinkedPaymentKind; screen: 'upcoming' | 'installments' | 'splits' | 'income'; nameAr: string; nameEn: string }
+export function findLinkedPayment(
+  tx: { id: string; goalId?: string; date?: string },
+  owners: {
+    commitments?: Array<{ titleAr: string; titleEn: string; linkedTxId?: string; paidCarried?: Array<{ txId: string }> }>;
+    installments?: Array<{ titleAr: string; titleEn: string; linkedTxId?: string; paidCarried?: Array<{ txId: string }> }>;
+    billSplits?: Array<{ titleAr: string; titleEn: string; participants?: Array<{ linkedTxId?: string }> }>;
+    goals?: Array<{ id: string; titleAr?: string; titleEn?: string }>;
+  },
+  /** Needed for goal withdrawals: they can only be undone from the Income screen, which lists the CURRENT cycle only. */
+  salaryDay?: number,
+): LinkedPayment | null {
+  for (const c of owners.commitments ?? []) {
+    if (c.linkedTxId === tx.id || (c.paidCarried ?? []).some(r => r.txId === tx.id)) return { kind: 'commitment', screen: 'upcoming', nameAr: c.titleAr, nameEn: c.titleEn };
+  }
+  for (const i of owners.installments ?? []) {
+    if (i.linkedTxId === tx.id || (i.paidCarried ?? []).some(r => r.txId === tx.id)) return { kind: 'installment', screen: 'installments', nameAr: i.titleAr, nameEn: i.titleEn };
+  }
+  for (const s of owners.billSplits ?? []) {
+    if ((s.participants ?? []).some(p => p.linkedTxId === tx.id)) return { kind: 'split', screen: 'splits', nameAr: s.titleAr, nameEn: s.titleEn };
+  }
+  if (tx.goalId) {
+    const g = (owners.goals ?? []).find(x => x.id === tx.goalId);
+    // An older-cycle withdrawal has no delete control on the Income screen: do not block it (dead end).
+    let inCurrentCycle = true;
+    if (salaryDay !== undefined && tx.date) {
+      const { cycleStart, cycleEnd } = getCycleBounds(salaryDay);
+      const d = parseLocalDateOnly(tx.date);
+      inCurrentCycle = d >= cycleStart && d < cycleEnd;
+    }
+    if (g && inCurrentCycle) return { kind: 'goal', screen: 'income', nameAr: g.titleAr ?? '', nameEn: g.titleEn ?? '' };
+  }
+  return null;
+}
+
+/**
  * P3-69: normalises a typed amount AS IT IS TYPED: digits of any writing system -> 0-9,
  * Arabic decimal separator ٫ -> '.', Arabic thousands ٬ and comma ، -> ','. Same length
  * (one char -> one char) so the caret stays where it was. parseAmountInput still accepts

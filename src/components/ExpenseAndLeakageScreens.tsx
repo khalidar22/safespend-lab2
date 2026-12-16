@@ -49,8 +49,8 @@ import {
   Landmark,
   Search,
 } from 'lucide-react';
-import { AppLanguage, ScreenId, Transaction, SavingBox, Commitment, Installment, FinancialGoal } from '../types';
-import { typedAmountEvent, parseAmountInput, formatMoney, computeLiveSpent, getCycleBounds, sumAmounts, parseLocalDateOnly, todayLocalISO, sumCarriedCommitments, sumReservedInstallments, formatCycleRange, getCycleNavRange, formatLongDate, getCyclesAgoForDate } from '../utils';
+import { AppLanguage, ScreenId, Transaction, SavingBox, Commitment, Installment, FinancialGoal, BillSplit } from '../types';
+import { typedAmountEvent, parseAmountInput, formatMoney, computeLiveSpent, getCycleBounds, sumAmounts, parseLocalDateOnly, todayLocalISO, sumCarriedCommitments, sumReservedInstallments, formatCycleRange, getCycleNavRange, formatLongDate, getCyclesAgoForDate, findLinkedPayment } from '../utils';
 
 import { EMOJI_SECTIONS } from '../emojiSections';
 import PeriodNavigator from './PeriodNavigator';
@@ -86,6 +86,8 @@ interface ExpenseAndLeakageScreensProps {
   otherIncomeForBreakdown?: { counted: number; upcoming: number };
   userSalary?: number;
   goals?: FinancialGoal[];
+  /** P3-62: read-only, so the Ledger can tell which transactions belong to a split-bill settlement. */
+  billSplits?: BillSplit[];
   daysToSalary?: number;
   salaryDay: number;
   microThresholdPct: number;
@@ -116,6 +118,7 @@ export const ExpenseAndLeakageScreens: React.FC<ExpenseAndLeakageScreensProps> =
   userSalary = 0,
   otherIncomeForBreakdown = { counted: 0, upcoming: 0 },
   goals = [],
+  billSplits = [],
   daysToSalary = 12,
   salaryDay,
   microThresholdPct,
@@ -1200,6 +1203,8 @@ export const ExpenseAndLeakageScreens: React.FC<ExpenseAndLeakageScreensProps> =
 
   // Screen 10: Transaction History
   if (screenId === 'history') {
+    // P3-62: which owner record (if any) references the transaction being deleted.
+    const linkedOwner = transactionToDelete ? findLinkedPayment(transactionToDelete, { commitments, installments, billSplits, goals }, salaryDay) : null;
     const { cycleStart: ledger_cycleStart, cycleEnd: ledger_cycleEnd } = getCycleBounds(salaryDay, ledgerCyclesAgo);
     // P3-61: newest DATE first (a stable sort keeps the entry order for equal dates), not entry order.
     const filteredTransactions = transactions.filter(tx => {
@@ -1335,7 +1340,46 @@ export const ExpenseAndLeakageScreens: React.FC<ExpenseAndLeakageScreensProps> =
         </div>
         <div className="h-28 shrink-0" />
 
-        {transactionToDelete && (
+        {transactionToDelete && linkedOwner && (() => {
+          // P3-62: a payment recorded by a commitment / installment / split-bill / goal flow is
+          // undone from its own screen (which also restores its status); deleting only the
+          // transaction here would leave the record «paid» and the money counted nowhere.
+          const owner = linkedOwner;
+          const name = isAr ? owner.nameAr : owner.nameEn;
+          const msgAr = owner.kind === 'split'
+            ? `هذه عملية تسوية من قسمة الفواتير «${name}». لحذفها تراجع عن التسوية من شاشة «قسمة الفواتير» حتى تبقى الأرقام صحيحة.`
+            : owner.kind === 'goal'
+              ? `هذه عملية سحب من هدف «${name}». لحذفها استخدم حذف الدخل من شاشة الدخل حتى يعود المبلغ إلى الهدف.`
+              : owner.kind === 'installment'
+                ? `هذه عملية سداد قسط «${name}». لحذفها ألغِ السداد من شاشة «الدفع لاحقاً والأقساط» حتى يعود القسط إلى «مستحق».`
+                : `هذه عملية سداد التزام «${name}». لحذفها ألغِ السداد من شاشة «الالتزامات القادمة» حتى يعود الالتزام إلى «مستحق».`;
+          const msgEn = owner.kind === 'split'
+            ? `This is a settlement from the split bill "${name}". To delete it, undo the settlement on the Split Bills screen so your numbers stay correct.`
+            : owner.kind === 'goal'
+              ? `This is a withdrawal from the goal "${name}". To delete it, delete the income on the Income screen so the money returns to the goal.`
+              : owner.kind === 'installment'
+                ? `This is a payment of the installment "${name}". To delete it, undo the payment on the Pay Later / Installments screen so it goes back to due.`
+                : `This is a payment of the commitment "${name}". To delete it, undo the payment on the Upcoming Bills screen so it goes back to due.`;
+          const goLabelAr = owner.kind === 'split' ? 'فتح قسمة الفواتير' : owner.kind === 'goal' ? 'فتح شاشة الدخل' : owner.kind === 'installment' ? 'فتح الأقساط' : 'فتح الالتزامات القادمة';
+          const goLabelEn = owner.kind === 'split' ? 'Open Split Bills' : owner.kind === 'goal' ? 'Open Income' : owner.kind === 'installment' ? 'Open Installments' : 'Open Upcoming Bills';
+          return (
+            <div data-testid="delete-linked-dialog" className="fixed inset-0 bg-[#020b09]/90 z-50 flex items-center justify-center p-4">
+              <div role="alertdialog" aria-modal="true" aria-labelledby="delete-linked-title" aria-describedby="delete-linked-msg" onKeyDown={(e) => { if (e.key === 'Escape') setTransactionToDelete(null); }} className="bg-[#03110d] rounded-3xl border border-emerald-950/85 p-6 w-full max-w-sm flex flex-col gap-4 shadow-2xl animate-fade-in text-center" dir={isAr ? 'rtl' : 'ltr'}>
+                <h3 id="delete-linked-title" className="text-sm font-bold text-white">{isAr ? 'لا يمكن حذفها من هنا' : "Can't delete it from here"}</h3>
+                <p id="delete-linked-msg" className="text-xs text-slate-300 leading-relaxed">{isAr ? msgAr : msgEn}</p>
+                <div className="grid grid-cols-2 gap-2 mt-2">
+                  <button type="button" autoFocus onClick={() => setTransactionToDelete(null)} className="min-h-[44px] bg-[#020d0a] border border-emerald-950 hover:bg-[#03110d] text-slate-300 text-xs font-bold rounded-xl transition-all">
+                    {isAr ? 'إغلاق' : 'Close'}
+                  </button>
+                  <button type="button" data-testid="delete-linked-go" onClick={() => { const s = owner.screen; setTransactionToDelete(null); onNavigate(s); }} className="min-h-[44px] bg-emerald-500 text-[#030d0a] text-xs font-extrabold rounded-xl transition-all">
+                    {isAr ? goLabelAr : goLabelEn}
+                  </button>
+                </div>
+              </div>
+            </div>
+          );
+        })()}
+        {transactionToDelete && !linkedOwner && (
           <div className="fixed inset-0 bg-[#020b09]/90 z-50 flex items-center justify-center p-4">
             <div className="bg-[#03110d] rounded-3xl border border-emerald-950/85 p-6 w-full max-w-sm flex flex-col gap-4 shadow-2xl animate-fade-in text-center" dir={isAr ? 'rtl' : 'ltr'}>
               <div className="w-12 h-12 rounded-full bg-rose-950/50 flex items-center justify-center text-rose-500 mx-auto border border-rose-500/20">
@@ -1360,6 +1404,8 @@ export const ExpenseAndLeakageScreens: React.FC<ExpenseAndLeakageScreensProps> =
                 <button
                   type="button"
                   onClick={() => {
+                    // Defence in depth (P3-62): never delete a payment that an owner record still points to.
+                    if (findLinkedPayment(transactionToDelete, { commitments, installments, billSplits, goals }, salaryDay)) { setTransactionToDelete(null); return; }
                     setTransactions(prev => prev.filter(t => t.id !== transactionToDelete.id));
 
                     // Reverse the effect on the linked saving box

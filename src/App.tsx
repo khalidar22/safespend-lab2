@@ -1402,6 +1402,7 @@ export default function App() {
                   setTransactions={setTransactions}
                   savingBoxes={savingBoxes}
                   setSavingBoxes={setSavingBoxes}
+                  billSplits={billSplits}
                   availableToday={availableToday}
                   todaysDailyBaseForBreakdown={todaysDailyBaseForBreakdown}
                   spentTodayForBreakdown={spentTodayForBreakdown}
